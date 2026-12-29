@@ -41,35 +41,41 @@ Connect a gamepad and press any button on it to start using it. On phones the ga
 
 ## Project structure
 
-File names and code comments are in Polish.
+File names and comments are in English. Function and variable names, and the internal ids of tracks and cars, are still in Polish.
 
 | Path | Contents |
 | --- | --- |
-| `index.html`, `styl.css` | game page and interface styles |
+| `index.html`, `style.css` | game page and interface styles |
 | `src/main.js` | start-up and main loop |
-| `src/swiat.js` | race rules: laps, checkpoints, falls |
-| `src/pojazd.js` | car physics and surfaces |
-| `src/rywale.js`, `src/kierowca.js` | rivals and their driving |
-| `src/tytul.js`, `src/zawody.js` | title page and championship |
-| `src/jezyk.js`, `src/angielski.js` | language switch and English texts |
-| `src/sterowanie.js` | keyboard, gamepad and touch input |
-| `src/tory/` | routes and obstacle layouts, one file per track |
-| `src/kuchnia.js`, `src/lazienka.js`, `src/salon.js`, `src/silownia.js`, `src/pokojZabaw.js` | how each track looks |
-| `src/grafika.js` | visual effects and colour grading |
-| `grafika/` | textures, models and lighting |
+| `src/world.js` | race rules: laps, checkpoints, falls |
+| `src/vehicle.js`, `src/obstacles.js` | car physics, surfaces and obstacles |
+| `src/rivals.js`, `src/driver.js` | rivals, collisions between cars and computer driving |
+| `src/titlePage.js`, `src/championship.js` | title page and championship |
+| `src/language.js`, `src/english.js` | language switch and English texts |
+| `src/controls.js` | keyboard, gamepad and touch input |
+| `src/tracks/` | routes and obstacle layouts, one file per track |
+| `src/kitchen.js`, `src/bathroom.js`, `src/livingRoom.js`, `src/gym.js`, `src/playroom.js` | how each track looks |
+| `src/cars.js`, `src/carLights.js`, `src/carDetails.js` | cars, their lights and small parts |
+| `src/graphics.js`, `src/bakedLight.js`, `src/dust.js` | visual effects, precomputed light, dust and sparks |
+| `assets/` | textures, models, car bodies and lighting |
 | `lib/` | Three.js library |
-| `testy/` | physics, route and race tests |
+| `tests/` | physics, route and race tests |
+| `tools/` | scripts that build the car bodies and the precomputed light |
 
 ## Tests
 
 The tests run in Node.js and need no installation.
 
 ```
-node testy/pokoj.js
-TOR=lazienka node testy/wyscig.js 1
+node tests/playroom.js
+TOR=lazienka node tests/race.js 1
 ```
 
-The `TOR` variable selects the track: `kuchnia` (kitchen), `lazienka` (bathroom), `salon` (living room), `silownia` (gym) or `pokoj` (playroom).
+The `TOR` variable selects the track by its internal id: `kuchnia` (kitchen), `lazienka` (bathroom), `salon` (living room), `silownia` (gym) or `pokoj` (playroom).
+
+## Hosting
+
+The game is a set of static files with `index.html` in the root folder, so any static host works. `wrangler.jsonc` and `.assetsignore` configure Cloudflare Workers: they serve this folder without the tests and tools.
 
 ## Licences
 

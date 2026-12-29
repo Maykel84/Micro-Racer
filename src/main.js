@@ -1,47 +1,47 @@
-// Start gry i główna pętla.
-import * as THREE from './trojka.js';
+// Start of the game and the main loop.
+import * as THREE from './three.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { utworzWykonczenie } from './grafika.js';
+import { utworzWykonczenie } from './graphics.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { zbudujKuchnie } from './kuchnia.js';
-import { nowySwiat, krokSwiata, klasyfikacja, CZAS_STOPIENIA } from './swiat.js';
-import { BRAMKI, TOR, TORY, ustawTor, podpora, dnoPod } from './tor.js';
-import { SKLAD, POZIOMY } from './rywale.js';
-import { JAZDA } from './pojazd.js';
-import { zbudujRekwizyty } from './rekwizyty.js';
-import { utworzDzwiek } from './dzwiek.js';
-import { utworzPlatki } from './platki.js';
-import { utworzObrotomierz } from './obrotomierz.js';
-import { utworzEfekty } from './efekty.js';
-import { utworzPylki } from './pylki.js';
-import { swiatlo } from './swiatlo.js';
-import { utworzSterowanie, ekranDotykowy, wPionie, telefon } from './sterowanie.js';
-import { zbudujAutko, LAKIERY } from './modele.js';
-import { utworzBrud } from './brud.js';
-import { utworzKamere } from './kamera.js';
-import { T, przetlumaczStrone, tlumaczPlotna, nieprzetlumaczone } from './jezyk.js';
-import { utworzTytul } from './tytul.js';
-import { noweZawody, nowaKolejnosc, workPlansz } from './zawody.js';
+import { zbudujKuchnie } from './kitchen.js';
+import { nowySwiat, krokSwiata, klasyfikacja, CZAS_STOPIENIA } from './world.js';
+import { BRAMKI, TOR, TORY, ustawTor, podpora, dnoPod } from './track.js';
+import { SKLAD, POZIOMY } from './rivals.js';
+import { JAZDA } from './vehicle.js';
+import { zbudujRekwizyty } from './props.js';
+import { utworzDzwiek } from './sound.js';
+import { utworzPlatki } from './trackLitter.js';
+import { utworzObrotomierz } from './dials.js';
+import { utworzEfekty } from './effects.js';
+import { utworzPylki } from './dust.js';
+import { swiatlo } from './bakedLight.js';
+import { utworzSterowanie, ekranDotykowy, wPionie, telefon } from './controls.js';
+import { zbudujAutko, LAKIERY } from './cars.js';
+import { utworzBrud } from './screenSplashes.js';
+import { utworzKamere } from './camera.js';
+import { T, przetlumaczStrone, tlumaczPlotna, nieprzetlumaczone } from './language.js';
+import { utworzTytul } from './titlePage.js';
+import { noweZawody, nowaKolejnosc, workPlansz } from './championship.js';
 
 const $ = (id) => document.getElementById(id);
 const plotno = $('gra');
 
-// Wybory gracza zapamiętujemy w przeglądarce. Podgląd bez pamięci działa dalej, tylko nic nie pamięta.
-const pamiec = { daj(co) { try { return localStorage.getItem(co); } catch { return null; } }, zapisz(co, ile) { try { localStorage.setItem(co, ile); } catch { /* podgląd bez pamięci */ } } };
-const PLANSZE = Object.keys(TORY).filter((n) => TORY[n].okrazenia); // plansze z wyścigiem, bez rozgrzewki
+// The player's choices are remembered in the browser. A preview without storage still works, it just remembers nothing.
+const pamiec = { daj(co) { try { return localStorage.getItem(co); } catch { return null; } }, zapisz(co, ile) { try { localStorage.setItem(co, ile); } catch { /* preview without storage */ } } };
+const PLANSZE = Object.keys(TORY).filter((n) => TORY[n].okrazenia); // race tracks, without the warm-up
 const nazwaToru = () => Object.keys(TORY).find((n) => TORY[n] === TOR);
 
 async function start() {
   przetlumaczStrone(); tlumaczPlotna();
-  const parametry = new URLSearchParams(location.search), wprost = TORY[parametry.get('tor')] ? parametry.get('tor') : null, naTest = parametry.has('test'); // ?tor=pokoj omija stronę tytułową
+  const parametry = new URLSearchParams(location.search), wprost = TORY[parametry.get('tor')] ? parametry.get('tor') : null, naTest = parametry.has('test'); // ?tor=pokoj skips the title page
   const wybor = {
     tryb: ['zawody', 'szybki'].includes(pamiec.daj('tryb')) ? pamiec.daj('tryb') : 'zawody', imie: (pamiec.daj('imie') ?? '').slice(0, 12), plansza: 'losowa',
     auto: SKLAD.find((r) => r.auto === pamiec.daj('auto'))?.auto ?? SKLAD[0].auto, kolor: LAKIERY.find((l) => l.kolor === pamiec.daj('kolor'))?.kolor ?? null, poziom: POZIOMY[pamiec.daj('poziom')] ? pamiec.daj('poziom') : 'latwy',
   };
   wybor.kolor ??= SKLAD.find((r) => r.auto === wybor.auto).kolor;
-  const losowe = workPlansz(PLANSZE), dawna = (pamiec.daj('kolejnosc') ?? '').split(','); let kolejka = nowaKolejnosc(PLANSZE, { dawna, ostatnia: dawna[0] }), zawody = null; // kolejka: plansze następnych zawodów, pierwsza jest już w tle
+  const losowe = workPlansz(PLANSZE), dawna = (pamiec.daj('kolejnosc') ?? '').split(','); let kolejka = nowaKolejnosc(PLANSZE, { dawna, ostatnia: dawna[0] }), zawody = null; // kolejka: tracks of the next championship, the first is already in the background
   if (wprost || !naTest) ustawTor(wprost ?? kolejka[0]);
   const renderer = new THREE.WebGLRenderer({ canvas: plotno, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
@@ -49,17 +49,17 @@ async function start() {
 
   const scena = new THREE.Scene();
   const [kuchnia, ...auta] = await Promise.all([zbudujKuchnie(scena, renderer), ...SKLAD.map((r) => zbudujAutko(r.kolor, r.auto))]);
-  const modele = auta.map((auto, i) => ({ auto, opis: SKLAD[i], cien: kuchnia.cien(0, 0, 5.6, SKLAD[i].auto === 'kompakt' ? 8 : 10.4), kolejka: i })); // pierwszy jest gracz, dalej rywale
+  const modele = auta.map((auto, i) => ({ auto, opis: SKLAD[i], cien: kuchnia.cien(0, 0, 5.6, SKLAD[i].auto === 'kompakt' ? 8 : 10.4), kolejka: i })); // the player first, then the rivals
   let autko;
   const kolejnosc = () => { modele.sort((a, b) => (b.opis.auto === wybor.auto) - (a.opis.auto === wybor.auto) || a.kolejka - b.kolejka); autko = modele[0].auto; };
-  const losujRywali = () => { for (const m of modele) m.kolejka = Math.random(); kolejnosc(); }; // trzech rywali z całego garażu
+  const losujRywali = () => { for (const m of modele) m.kolejka = Math.random(); kolejnosc(); }; // three rivals from the whole garage
   kolejnosc();
   for (const { auto, cien } of modele) scena.add(auto, cien);
 
-  // Tor to jedna grupa: meble, przedmioty, przeszkody i płatki. Przy zmianie toru wymieniamy całą.
+  // A track is one group: furniture, objects, obstacles and litter. Changing the track replaces all of it.
   const efekty = utworzEfekty(scena), pylki = utworzPylki(scena);
   let grupa, rekwizyty, platki;
-  let wysoka = true; // grafika wysoka albo niska
+  let wysoka = true; // high or low graphics
   async function zbudujTor() {
     const nowa = await kuchnia.zbudujTor(); pylki.wlacz(wysoka && !!TOR.swiatlo);
     rekwizyty = zbudujRekwizyty(nowa, kuchnia.cien); platki = utworzPlatki(nowa);
@@ -68,22 +68,22 @@ async function start() {
   }
   await zbudujTor();
 
-  // Stan świata. "dawne" to poprzedni krok fizyki każdego autka, z którego wygładzamy ruch.
-  // Na stronie tytułowej stoi samo autko gracza, a rywale pojawiają się dopiero na starcie.
+  // World state. "dawne" is the previous physics step of every car, used to smooth the movement.
+  // On the title page only the player's car is shown, the rivals appear at the start.
   let tytul = null; const naTytule = () => !!tytul?.widac;
   const nowy = () => { const s = nowySwiat({ wyscig: !!TOR.okrazenia && !naTytule(), poziom: POZIOMY[wybor.poziom], rywale: modele.slice(1, 4).map((m) => ({ ...m.opis, kolor: m.barwa ?? m.opis.kolor })) }); s.imie = wybor.imie || T('Ty'); return s; }, zawodnicy = () => [swiat, ...swiat.rywale], zapamietaj = () => zawodnicy().map((z) => ({ ...z.p }));
-  let swiat = nowy(), dawne = zapamietaj(), czeka = true; // pierwszy wyścig czeka na klawisz
+  let swiat = nowy(), dawne = zapamietaj(), czeka = true; // the first race waits for a key
   const zamknijMenu = () => { if (menuOtwarte()) przestawMenu(false); };
   const odNowa = () => { swiat = nowy(); komunikatDo = 0; czeka = false; $('wyniki').hidden = true; brud.wyczysc(); platki.odNowa(); dawne = zapamietaj(); ustawAuta(1, 0); rekwizyty.ustaw(swiat); kam.zaAutkiem(); };
-  // Sterowanie: podpowiedzi zależą od tego, czym gracz teraz steruje.
+  // Controls: hints depend on what the player is using at the moment.
   const PODPOWIEDZI = {
     klawiatura: ['Naciśnij dowolny klawisz, żeby zacząć', '<b>↑ ↓ ← →</b> lub <b>W A S D</b> jazda, <b>Spacja</b> hamulec ręczny, <b>R</b> od nowa'],
     pad: ['Naciśnij gaz na padzie, żeby zacząć', '<b>Lewa gałka</b> skręt, <b>RT</b> lub <b>A</b> gaz, <b>LT</b> lub <b>B</b> hamulec, <b>X</b> hamulec ręczny, <b>Start</b> od nowa'],
     dotyk: ['Dotknij ekranu, żeby zacząć', '<b>Lewy kciuk</b> skręca, <b>prawy</b> trzyma gaz i hamulce'],
   };
   const podpowiedz = (tryb) => { $('podpowiedz').innerHTML = $('t-sterowanie').innerHTML = T(PODPOWIEDZI[tryb][1]); };
-  // Na telefonie pierwszy dotyk włącza pełny ekran i blokuje poziom. iPhone na to nie pozwala, wtedy zostaje prośba o obrócenie.
-  let pelny = false; const pelnyEkran = () => { if (pelny || !telefon()) return; pelny = true; document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* przeglądarka nie pozwala */ }); };
+  // On a phone the first touch turns on full screen and locks landscape. The iPhone does not allow it, so the request to rotate stays.
+  let pelny = false; const pelnyEkran = () => { if (pelny || !telefon()) return; pelny = true; document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* the browser does not allow it */ }); };
   const ster = utworzSterowanie({ $, naReset: () => { if (naTytule() || (zawody && swiat.meta)) return; zamknijMenu(); odNowa(); }, naTryb: podpowiedz, naDotyk: () => { czeka = false; pelnyEkran(); } });
   podpowiedz(ster.tryb);
   const dzwiek = utworzDzwiek(); dzwiek.graj(TOR.muzyka);
@@ -98,11 +98,11 @@ async function start() {
   }
   function ustawModel(autko, cien, p, dawny, a, dt) {
     const m = THREE.MathUtils.lerp, u = p.upadek;
-    if (Math.abs(dawny.pochyl - p.pochyl) > 3) a = 1; // koniec pętli: 360 stopni to znowu zero
+    if (Math.abs(dawny.pochyl - p.pochyl) > 3) a = 1; // end of the loop: 360 degrees is zero again
     autko.position.set(m(dawny.x, p.x, a), 0.03 + m(dawny.y, p.y, a), m(dawny.z, p.z, a));
     autko.quaternion.setFromAxisAngle(OS_Y, m(dawny.kat, p.kat, a)).multiply(q.setFromAxisAngle(OS_X, -p.pochyl)).multiply(q.setFromAxisAngle(OS_Z, p.beczka));
-    if (u) autko.quaternion.premultiply(q.setFromAxisAngle(os.set(u.nz, 0, -u.nx), u.teta)); // przechył przez krawędź
-    autko.visible = !u?.lezy || (u.toaleta && u.lezy < 1.65); cien.visible = autko.visible && !p.rura; // po uderzeniu w podłogę zostaje sama chmura
+    if (u) autko.quaternion.premultiply(q.setFromAxisAngle(os.set(u.nz, 0, -u.nx), u.teta)); // tilt over the edge
+    autko.visible = !u?.lezy || (u.toaleta && u.lezy < 1.65); cien.visible = autko.visible && !p.rura; // after hitting the floor only the cloud remains
     const pod = podpora(p.x, p.z, p.y), ziemia = pod ? pod.h : dnoPod(p.x, p.z), nad = Math.max(0, autko.position.y - ziemia);
     cien.position.set(autko.position.x, (nad < 1 ? autko.position.y : ziemia) + 0.02, autko.position.z);
     cien.quaternion.setFromAxisAngle(OS_Y, p.kat); if (nad < 1) cien.quaternion.multiply(q.setFromAxisAngle(OS_X, -p.pochyl));
@@ -121,11 +121,11 @@ async function start() {
     $('stan-pasek').style.transform = `scaleX(${topi ? p.stopione / CZAS_STOPIENIA : plaski ? p.plaski / 3 : olej ? p.olej / JAZDA.olej.czas : p.nietykalny / 3})`;
   }
 
-  const brud = utworzBrud($('brud'));
+  const brud = utworzBrud($('brud'), () => !wysoka);
   const obrotomierz = utworzObrotomierz($('licznik'), wybor.auto);
 
-  // Okrążenie, czas i punkty kontrolne. Komunikat znika sam, a ominięty punkt przypomina się do skutku.
-  // Czas jak na wyścigach: minuty:sekundy,setne. Strata poniżej minuty pokazuje same sekundy.
+  // Lap, time and checkpoints. A message disappears by itself, a missed checkpoint keeps reminding.
+  // Time as in racing: minutes:seconds.hundredths. A gap under a minute shows seconds only.
   const zapisCzasu = (t) => { const c = Math.round(t * 100); return `${Math.floor(c / 6000)}:${String(Math.floor(c / 100) % 60).padStart(2, '0')},${String(c % 100).padStart(2, '0')}`; };
   const zapisStraty = (t) => `+${t < 59.995 ? t.toFixed(2).replace('.', ',') : zapisCzasu(t)}`;
   const ilePunktow = () => BRAMKI.length - 1;
@@ -145,9 +145,9 @@ async function start() {
     $('komunikat').hidden = !tekst; $('komunikat').className = s.podPrad && !s.ominiety ? 'uwaga pod-prad' : s.ominiety || s.obok ? 'uwaga' : ''; wpisz('komunikat', tekst);
   }
 
-  // Tabela w lewym dolnym rogu, a po mecie okno z wynikami. Oba czytają tę samą klasyfikację.
+  // Table in the bottom left corner, and a results window after the finish. Both read the same standings.
   const kolorAuta = (z) => z.kolor ?? wybor.kolor, wiersz = (znacznik, klasa, pola) => `<${znacznik} class="${klasa}">${pola.join('')}</${znacznik}>`;
-  const czysty = (t) => String(t).replace(/[&<>"]/g, (z) => `&#${z.charCodeAt(0)};`), nazwij = (z) => czysty(z === swiat ? z.imie : T(z.imie)), kropka = (z) => `<i style="background:${kolorAuta(z)}"></i>`; // imię wpisuje gracz
+  const czysty = (t) => String(t).replace(/[&<>"]/g, (z) => `&#${z.charCodeAt(0)};`), nazwij = (z) => czysty(z === swiat ? z.imie : T(z.imie)), kropka = (z) => `<i style="background:${kolorAuta(z)}"></i>`; // the player types the name
   let ostatniaTabela = '';
   function pokazKlasyfikacje(s, lista) {
     $('klasyfikacja').hidden = !s.wyscig || !!s.meta; $('wyniki').hidden = !s.meta;
@@ -159,7 +159,7 @@ async function start() {
       pole(z.meta ? zapisCzasu(z.meta) : miejsce === 1 ? T('lider') : strata ? zapisStraty(strata) : '–')])).join('');
     if (html !== ostatniaTabela) $('klasyfikacja').innerHTML = ostatniaTabela = html;
   }
-  // Po mecie: wynik wyścigu, a w zawodach także klasyfikacja ogólna. Po ostatniej planszy tabela pokazuje miejsca ze wszystkich.
+  // After the finish: the race result, and in a championship also the overall standings. After the last track the table shows places from all of them.
   const wynikWyscigu = (lista) => lista.map(({ z, miejsce }) => ({ kto: z === swiat ? 'gracz' : z.auto, miejsce }));
   function pokazWyniki(lista) {
     const m = lista.find((x) => x.gracz).miejsce, zapisany = zawody && zawody.numer > nrWyscigu, ogolna = zawody?.ogolna(zapisany ? null : wynikWyscigu(lista)) ?? [], ostatni = zawody && nrWyscigu + 1 >= zawody.kolejnosc.length;
@@ -174,7 +174,7 @@ async function start() {
     $('jeszcze-raz').hidden = !!zawody; wpisz('nastepny-tor', T(ostatni ? 'Nowe zawody' : zawody ? 'Następny wyścig' : 'Następny tor'));
   }
 
-  // Fizyka liczy się zawsze 60 razy na sekundę, niezależnie od szybkości komputera.
+  // Physics always runs 60 times a second, regardless of the computer's speed.
   const KROK = 1 / 60;
   let zapas = 0;
   function rusz(dt, wejscie) {
@@ -199,7 +199,7 @@ async function start() {
         if (z.typ === 'powrot') dawne = zapamietaj();
         if (z.typ === 'rozlanie' || z.typ === 'kruszenie') efekty.rozbryzg(z.plama, z.rekwizyt);
         if (z.typ === 'ladowanie' && z.sila > 15) efekty.ladowanie((z.rywal ?? swiat).p);
-        if (z.rywal) continue; // komunikaty i brud na ekranie dotyczą tylko gracza
+        if (z.rywal) continue; // messages and dirt on the screen concern only the player
         rekwizyty.komentarz(z.typ === 'rozlanie' ? z.rekwizyt.typ : z.typ === 'uderzenie' && z.sila < 45 ? '' : z.typ);
         if (z.typ === 'uderzenie' && z.auta && z.sila > 26) { powiedz(z.sila > 55 ? 'ŁUP! Mocne zderzenie' : 'Stłuczka!', 0.9); kam.wstrzasnij(Math.min(0.9, z.sila / 70)); }
         if (z.typ === 'zapowiedz' && z.blisko) powiedz('Głośnik drży! Trzymaj się z dala', 1.1);
@@ -266,16 +266,16 @@ async function start() {
     if (wejscie.gaz || !czeka && swiat.czas > 6) $('podpowiedz').hidden = true;
   }
 
-  // Obraz: wygładzone krawędzie i delikatna poświata na jasnych miejscach.
+  // Image: smoothed edges and a gentle glow on bright spots.
   const cel = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
   const obraz = new EffectComposer(renderer, cel);
   obraz.addPass(new RenderPass(scena, kamera));
   const poswiata = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.1, 0.4, 2.2);
-  const wykonczenie = utworzWykonczenie(kamera); // cienie w zakamarkach i rozmycie ruchu przed poświatą, kolory na końcu
+  const wykonczenie = utworzWykonczenie(kamera); // corner shadows and motion blur before the glow, colours at the end
   obraz.addPass(wykonczenie.glebia); obraz.addPass(poswiata); obraz.addPass(new OutputPass()); obraz.addPass(wykonczenie.kolory);
   const rysuj = (dt = 1 / 60) => { wykonczenie.glebia.auta = modele.map((m) => m.auto); wykonczenie.glebia.dt = dt; wykonczenie.kolory.plansza(nazwaToru()); pylki.aktualizuj(dt, kamera, renderer.domElement.height); obraz.render(); };
 
-  let poprzednio = 0, pauza = false, ostrosc = 2, wolno = 0; // ostrosc spada sama, gdy komputer nie nadąża
+  let poprzednio = 0, pauza = false, ostrosc = 2, wolno = 0; // ostrosc drops by itself when the computer cannot keep up
   function rozmiar() {
     const gestosc = Math.min(devicePixelRatio, wysoka ? ostrosc : ekranDotykowy() ? Math.min(1.5, ostrosc) : 1), w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(gestosc); renderer.setSize(w, h, false);
@@ -284,24 +284,24 @@ async function start() {
   }
   addEventListener('resize', rozmiar); rozmiar();
 
-  // Autko i lakier gracza. Rywale jeżdżą w swoich kolorach, a gdy gracz weźmie ich kolor, biorą jego dawny.
+  // The player's car and paint. Rivals drive in their own colours, and when the player takes one, that rival gets the player's old colour.
   function pomaluj() {
     const moj = modele[0].opis.kolor; autko.userData.przemaluj(wybor.kolor, wybor.imie);
     for (const m of modele.slice(1)) { m.barwa = SKLAD.find((r) => r.auto === m.opis.auto).kolor === wybor.kolor ? moj : SKLAD.find((r) => r.auto === m.opis.auto).kolor; m.auto.userData.przemaluj(m.barwa); }
   }
   let zmieniam = false, nrWyscigu = 0, jezykToru = document.documentElement.lang; pomaluj();
-  // Wczytuje planszę, jeśli jest inna niż obecna albo ma napisy w innym języku, i ustawia wyścig od nowa.
+  // Loads a track if it differs from the current one or has writing in another language, and sets up a new race.
   const przejdz = async (nazwa) => {
     if (zmieniam) return;
     zmieniam = true; const jezyk = document.documentElement.lang;
     try {
       if (nazwa !== nazwaToru() || jezyk !== jezykToru) { $('ladowanie').classList.remove('gotowe'); await new Promise((r) => setTimeout(r, 30)); ustawTor(nazwa); await zbudujTor(); jezykToru = jezyk; }
-      if (!zawody) losujRywali(); // w zawodach rywale są stali
+      if (!zawody) losujRywali(); // in a championship the rivals stay the same
       odNowa(); dzwiek.graj(TOR.muzyka); rysuj(); rekwizyty.poRozgrzewce(); $('ladowanie').classList.add('gotowe');
     } catch (blad) { console.error(blad); $('ladowanie-tekst').textContent = T('Nie udało się wczytać toru. Odśwież stronę.'); }
     zmieniam = false; poprzednio = performance.now();
   };
-  // Zawody: kolejna plansza z listy. Szybki wyścig: losowa plansza, a powtórka dopiero po pięciu.
+  // Championship: the next track from the list. Quick race: a random track, repeated only after five.
   const zacznijZawody = () => { losujRywali(); zawody = noweZawody(kolejka); pamiec.zapisz('kolejnosc', kolejka.join()); nrWyscigu = 0; return przejdz(kolejka[0]); };
   const nastepnaKolejka = () => { kolejka = nowaKolejnosc(PLANSZE, { dawna: kolejka, ostatnia: nazwaToru() }); };
   async function zacznijGre() {
@@ -313,7 +313,7 @@ async function start() {
   async function naStroneTytulowa() {
     if (zmieniam) return;
     zamknijMenu(); zawody = null; tytul.pokaz(); nastepnaKolejka();
-    if (!TOR.okrazenia) await przejdz(kolejka[0]); else { kolejka = [nazwaToru(), ...kolejka.filter((n) => n !== nazwaToru())]; odNowa(); } // zostaje przy obecnej planszy, żeby nie czekać na wczytanie
+    if (!TOR.okrazenia) await przejdz(kolejka[0]); else { kolejka = [nazwaToru(), ...kolejka.filter((n) => n !== nazwaToru())]; odNowa(); } // stays on the current track to avoid waiting for loading
     czeka = true;
   }
   $('nastepny-tor').onclick = async () => {
@@ -326,7 +326,7 @@ async function start() {
     plotno.focus();
   };
   $('do-tytulu').onclick = $('tytulowa').onclick = naStroneTytulowa;
-  const podpisy = []; // przyciski, których tekst zależy od ustawień, po zmianie języka podpisujemy od nowa
+  const podpisy = []; // buttons whose text depends on settings are labelled again after a language change
   for (const [id, co, nazwa] of [['muzyka', 'muzyka', 'Muzyka'], ['efekty', 'efekty', 'Efekty']]) {
     const podpisz = () => { $(id).textContent = T(`${nazwa}: ${dzwiek.wlaczone[co] ? 'wł.' : 'wył.'}`); };
     podpisz(); podpisy.push(podpisz); $(id).onclick = () => { dzwiek.przelacz(co); podpisz(); };
@@ -343,24 +343,24 @@ async function start() {
     rozmiar();
   };
   $('jakosc').onclick = () => ustawJakosc(!wysoka);
-  if (ekranDotykowy()) ustawJakosc(false); // telefony i tablety zaczynają od lżejszej grafiki
+  if (ekranDotykowy()) ustawJakosc(false); // phones and tablets start with lighter graphics
 
-  // Na ekranie dotykowym przyciski z panelu chowają się w menu, a otwarte menu zatrzymuje wyścig.
+  // On a touch screen the panel buttons hide in a menu, and an open menu pauses the race.
   const menuOtwarte = () => document.body.classList.contains('menu-otwarte');
   function przestawMenu(tak) { document.body.classList.toggle('menu-otwarte', tak); $('menu').textContent = T(tak ? 'Graj' : 'Menu'); $('menu').setAttribute('aria-expanded', tak); ster.pusc(); }
   $('menu').onclick = () => przestawMenu(!menuOtwarte());
   $('od-nowa').onclick = () => { if (zawody && swiat.meta) return; zamknijMenu(); odNowa(); };
 
-  // Klik w przycisk nie może zabierać klawiszy: spacja ma być hamulcem, nie kliknięciem.
+  // Clicking a button must not take the keys: space is the handbrake, not a click.
   $('panel').addEventListener('click', () => { if (!naTytule()) plotno.focus(); });
-  // Strona tytułowa: autko gracza stoi na starcie, a kamera powoli je okrąża.
+  // Title page: the player's car stands at the start and the camera slowly circles it.
   tytul = utworzTytul($, {
     wybor, lakiery: LAKIERY, auta: SKLAD.map((r) => ({ id: r.auto, nazwa: r.imie })), poziomy: Object.entries(POZIOMY).map(([id, p]) => ({ id, nazwa: p.nazwa })), plansze: PLANSZE.map((id) => ({ id, nazwa: TORY[id].nazwa })), start: zacznijGre,
     zmiana(co) {
       if (co !== 'jezyk') pamiec.zapisz(co, wybor[co]);
       if (co === 'auto') { kolejnosc(); pomaluj(); odNowa(); czeka = true; }
       if (co === 'kolor') pomaluj();
-      if (co === 'imie') { clearTimeout(tablicaZa); tablicaZa = setTimeout(() => autko.userData.przemaluj(wybor.kolor, wybor.imie), 200); } // tablica rejestracyjna, po chwili bez pisania
+      if (co === 'imie') { clearTimeout(tablicaZa); tablicaZa = setTimeout(() => autko.userData.przemaluj(wybor.kolor, wybor.imie), 200); } // licence plate, a moment after typing stops
       if (co === 'jezyk') { for (const p of podpisy) p(); podpowiedz(ster.tryb); swiat.imie = wybor.imie || T('Ty'); }
     },
   });
@@ -368,7 +368,7 @@ async function start() {
   function kameraTytulowa(dt) {
     obrot += dt; const { x, y, z } = autko.position, a = swiat.p.kat + 0.62 + 0.5 * Math.sin(obrot * 0.22), w = innerWidth, h = innerHeight, d = { autobus: 12.2, kompakt: 8.4 }[wybor.auto] ?? 9.8;
     kamera.position.set(x + Math.sin(a) * d, y + 3.3 + 0.6 * Math.sin(obrot * 0.31), z + Math.cos(a) * d); kamera.lookAt(x, y + (wybor.auto === 'autobus' ? 2 : 1.3), z);
-    if (kamera.fov !== 42) kamera.fov = 42; kamera.setViewOffset(w, h, -w * 0.2, 0, w, h); // autko po prawej, obok menu
+    if (kamera.fov !== 42) kamera.fov = 42; kamera.setViewOffset(w, h, -w * 0.2, 0, w, h); // the car on the right, beside the menu
   }
   rysuj(); rekwizyty.poRozgrzewce();
   if (wprost || naTest) plotno.focus(); else { tytul.pokaz(); odNowa(); czeka = true; }
@@ -384,7 +384,7 @@ async function start() {
       if (naTytule()) { ster.czytaj(); ustawAuta(1, dt); efekty.aktualizuj(dt); kameraTytulowa(dt); rysuj(dt); return; }
       if (stoi) { rysuj(dt); return; }
       rusz(dt, ster.czytaj()); rysuj(dt);
-      // Poniżej 45 klatek na sekundę przez dłuższą chwilę: mniej pikseli, te same efekty.
+      // Below 45 frames per second for a while: fewer pixels, the same effects.
       if ((wysoka || ekranDotykowy()) && dt < 0.25 && !document.hidden) { wolno = Math.max(0, wolno + (dt > 1 / 45 ? dt : -dt * 1.5)); if (wolno > 3 && ostrosc > 1 && devicePixelRatio > 1) { ostrosc = Math.min(ostrosc, devicePixelRatio) - 0.35; ostrosc = Math.max(1, ostrosc); wolno = 0; rozmiar(); } }
     });
   }
