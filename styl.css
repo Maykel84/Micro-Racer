@@ -1,0 +1,155 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #2b2724; }
+body { font: 600 15px/1.3 system-ui, sans-serif; color: #fff; }
+#gra { display: block; outline: none; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#gra:active { cursor: grabbing; }
+
+/* Zabrudzony ekran: plamy spływają i znikają. */
+#brud { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+#brud svg { position: absolute; overflow: visible; animation: splywa var(--czas) ease-in forwards; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .35)); }
+@keyframes splywa { 0% { transform: rotate(var(--kat)) scale(.35); opacity: 0; } 3% { transform: rotate(var(--kat)) scale(1); opacity: .94; } 60% { opacity: .9; } 100% { transform: translateY(16vh) rotate(var(--kat)) scale(1.02, 1.25); opacity: 0; } }
+
+#ladowanie { position: fixed; inset: 0; display: grid; place-items: center; background: #2b2724; transition: opacity .5s; }
+#ladowanie.gotowe { opacity: 0; pointer-events: none; }
+
+#panel { position: fixed; right: 16px; top: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; align-items: center; width: max-content; max-width: min(780px, calc(100% - 230px)); }
+#panel[hidden], #panel > button[hidden] { display: none; }
+#lakiery { display: flex; gap: 8px; padding: 7px; border-radius: 24px; background: rgb(24 20 18 / .72); }
+#lakiery button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+#lakiery button[aria-pressed=true] { border-color: #fff; }
+#panel > button { height: 42px; padding: 0 16px; border: 0; border-radius: 21px; background: rgb(24 20 18 / .72); color: inherit; font: inherit; cursor: pointer; }
+#panel > button:hover { background: rgb(24 20 18 / .92); }
+button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+
+#podpowiedz { position: fixed; left: 50%; top: 42%; transform: translateX(-50%); padding: 11px 18px; border-radius: 22px; background: rgb(24 20 18 / .72); text-align: center; width: max-content; max-width: calc(100% - 32px); }
+/* Zegary: wspólne położenie, a kolory i kroje osobne dla każdego autka. */
+#licznik { position: fixed; right: 16px; bottom: 16px; width: 186px; }
+#licznik svg { display: block; width: 100%; filter: drop-shadow(0 4px 10px rgb(0 0 0 / .45)); }
+#licznik path { fill: none; stroke-width: 2.4; }
+#licznik text { text-anchor: middle; font-weight: 700; font-variant-numeric: tabular-nums; }
+#licznik .gruba { stroke-width: 4; } #licznik .cienka { stroke-width: 1.3; } #licznik .czerwone { stroke: #ff3b2e; stroke-width: 6; }
+#licznik .igla { stroke: none; } #licznik .drobna { font-size: 9px; } #licznik .mala { font-size: 12px; }
+#licznik .szklo { fill: url(#z-szklo); }
+#licznik.zegar-sportowe .obrecz { fill:none;stroke:#e0271c;stroke-width:2.2; } #licznik.zegar-sportowe .tor { stroke:#2b2d33;stroke-width:9; } #licznik.zegar-sportowe .lico { stroke:#ff6a2b;stroke-width:9; } #licznik.zegar-sportowe .czerwone { stroke:#7c1a13;stroke-width:9; } #licznik.zegar-sportowe .skala, #licznik.zegar-sportowe .gruba { stroke:#f3f3f3; } #licznik.zegar-sportowe .skala { stroke-width:1.5; } #licznik.zegar-sportowe .gruba { stroke-width:3; } #licznik.zegar-sportowe text { fill:#fff;font-style:italic; } #licznik.zegar-sportowe .cyfra { font-size:15px; } #licznik.zegar-sportowe .igla { fill:#fff; } #licznik.zegar-sportowe .duza { font-size:44px;font-weight:900; } #licznik.zegar-sportowe .mala { fill:#b9bdc4; } #licznik.zegar-sportowe .pole { fill:#d3231a;stroke:#ff7a6e;stroke-width:1.5; } #licznik.zegar-sportowe .bieg { font-size:34px;font-weight:900; } #licznik.zegar-sportowe .lampka { fill:#2d2e32;stroke:#000; }
+.sw1 .l0, .sw2 .l0, .sw3 .l0, .sw4 .l0, .sw5 .l0, .sw6 .l0, .sw2 .l1, .sw3 .l1, .sw4 .l1, .sw5 .l1, .sw6 .l1, .sw3 .l2, .sw4 .l2, .sw5 .l2, .sw6 .l2 { fill: #45d96b !important; } .sw4 .l3, .sw5 .l3, .sw6 .l3, .sw5 .l4, .sw6 .l4 { fill: #ffc72e !important; } .sw6 .l5, .sw7 .lampka { fill: #ff3b2e !important; }
+#licznik.zegar-van .pierscien { fill:none;stroke:#d9c591;stroke-width:1; } #licznik.zegar-van .maly { fill:#fbf1d6; } #licznik.zegar-van .skala, #licznik.zegar-van .gruba, #licznik.zegar-van .cienka { stroke:#3b2f22; } #licznik.zegar-van .skala { stroke-width:1.8; } #licznik.zegar-van .czerwone { stroke:#c23a24;stroke-width:4; } #licznik.zegar-van text { fill:#3b2f22;font-family:Georgia,'Times New Roman',serif; } #licznik.zegar-van .cyfra { font-size:18px; } #licznik.zegar-van .okienko { fill:#3b2f22; } #licznik.zegar-van .bieg { font-size:19px;fill:#fff3cf; } #licznik.zegar-van .igla { fill:#b8301c; }
+#licznik.zegar-terenowka { width:204px; } #licznik.zegar-terenowka .naciecie { stroke:#22241a;stroke-width:1.8; } #licznik.zegar-terenowka .kreska { stroke:#6b4a10;stroke-width:1.5; } #licznik.zegar-terenowka text { fill:#ffb629;font-family:ui-monospace,Menlo,Consolas,monospace; } #licznik.zegar-terenowka .cien { fill:#3f2b08; } #licznik.zegar-terenowka .duza, #licznik.zegar-terenowka .cien { font-size:62px;text-anchor:end;transform:translateX(60px);font-weight:800; } #licznik.zegar-terenowka .bieg { font-size:36px; } #licznik.zegar-terenowka .slupek { fill:#3f2b08; } #licznik.zegar-terenowka .slupek.pali { fill:#ffb629; } #licznik.zegar-terenowka .slupek.ostatni.pali { fill:#ff4a2e; } #licznik.zegar-terenowka .linie { stroke:#000;stroke-width:.7;opacity:.35; }
+#licznik.zegar-osobowka { width:272px; } #licznik.zegar-osobowka .tor { stroke:#2f6ea6;stroke-width:1.6; } #licznik.zegar-osobowka .skala, #licznik.zegar-osobowka .gruba { stroke:#dfe9f2; } #licznik.zegar-osobowka .skala { stroke-width:1.3; } #licznik.zegar-osobowka .gruba { stroke-width:2.4; } #licznik.zegar-osobowka .czerwone { stroke-width:3.5; } #licznik.zegar-osobowka text { fill:#eaf3fb; } #licznik.zegar-osobowka .cyfra { font-size:12.5px; } #licznik.zegar-osobowka .drobna { font-size:8px;fill:#9fc4e4; } #licznik.zegar-osobowka .bieg { font-size:23px;font-weight:800;fill:#6fd0ff; } #licznik.zegar-osobowka .igla { fill:#ff7a3c; }
+#licznik.zegar-kompakt .skala, #licznik.zegar-kompakt .gruba { stroke:#17181a; } #licznik.zegar-kompakt .skala { stroke-width:1.6; } #licznik.zegar-kompakt .zolte { stroke:#ffcf1f;stroke-width:9; } #licznik.zegar-kompakt .czerwone { stroke-width:9; } #licznik.zegar-kompakt .cyfra { font-size:23px;font-weight:900;font-style:italic;fill:#17181a; } #licznik.zegar-kompakt .podpis { font-size:11px;font-weight:900;font-style:italic;fill:#d3231a; } #licznik.zegar-kompakt .igla { fill:#ff4a1a; } #licznik.zegar-kompakt .ekran { fill:#0d1a10;stroke:#8a8d92;stroke-width:2; } #licznik.zegar-kompakt .duza { font:800 31px ui-monospace,Menlo,Consolas,monospace;fill:#5dff8a;text-anchor:end; } #licznik.zegar-kompakt .jedn { fill:#5dff8a; } #licznik.zegar-kompakt .pole { fill:#d3231a;stroke:#7f1a12;stroke-width:1.5; } #licznik.zegar-kompakt .bieg { font-size:26px;font-weight:900;fill:#fff; }
+#licznik.zegar-autobus { width:272px; } #licznik.zegar-autobus text { fill:#fff; } #licznik.zegar-autobus .cyfra { font-size:12px; } #licznik.zegar-autobus .skala, #licznik.zegar-autobus .gruba { stroke:#f3f3f3; } #licznik.zegar-autobus .skala { stroke-width:1.6; } #licznik.zegar-autobus .gruba { stroke-width:2.8; } #licznik.zegar-autobus .czerwone { stroke-width:4; } #licznik.zegar-autobus .pas { stroke:#f7bb0c;stroke-width:2; } #licznik.zegar-autobus .igla { fill:#ff4a2e; } #licznik.zegar-autobus .podpis { fill:#1b1b1b;font-weight:800;font-size:12px; } #licznik.zegar-autobus .pole { fill:#141519;stroke:#6b5200;stroke-width:1.5; } #licznik.zegar-autobus .bieg { font-size:23px;font-weight:900; } #licznik.zegar-autobus .lampka-stop { fill:#6d1c14; } #licznik.zegar-autobus .lampka-stop.pali { fill:#ff3b2e; }
+#stan { position: fixed; left: 50%; top: 132px; transform: translateX(-50%); padding: 10px 20px 14px; border-radius: 14px; background: rgb(24 20 18 / .78); font-size: 19px; text-align: center; overflow: hidden; width: max-content; max-width: calc(100% - 32px); }
+#stan i { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: #ffb21a; transform-origin: left; }
+#stan.oslona i { background: #4cc4ff; }
+#wyscig { position: fixed; left: 16px; top: 16px; display: grid; gap: 2px; padding: 12px 18px; border-radius: 16px; background: rgb(24 20 18 / .72); }
+#w-czas { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#wyscig small { font-size: 14px; font-variant-numeric: tabular-nums; }
+#w-najlepszy:empty { display: none; }
+#komunikat { position: fixed; left: 50%; top: 27%; transform: translateX(-50%); font-size: 27px; font-weight: 800; text-align: center; text-shadow: 0 2px 10px rgb(0 0 0 / .8), 0 0 3px rgb(0 0 0 / .6); width: max-content; max-width: calc(100% - 32px); }
+#komunikat.uwaga { color: #ffd34d; }
+#komunikat.pod-prad { color: #fff; background: #d3261c; padding: 10px 24px; border-radius: 14px; font-size: 32px; animation: pod-prad .7s ease-in-out infinite alternate; }
+@keyframes pod-prad { to { background: #8f120b; } }
+@media (prefers-reduced-motion: reduce) { #komunikat.pod-prad { animation: none; } }
+/* Klasyfikacja na żywo: miejsce, autko, okrążenie, ostatnie okrążenie, strata do lidera. */
+#klasyfikacja { position: fixed; left: 16px; bottom: 16px; list-style: none; padding: 8px; border-radius: 16px; background: rgb(24 20 18 / .78); font-size: 14px; font-variant-numeric: tabular-nums; }
+#klasyfikacja li { display: grid; grid-template-columns: 16px 14px 82px 30px 58px 66px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 9px; }
+#klasyfikacja li.gracz { background: rgb(255 211 77 / .22); }
+#klasyfikacja li.opis { font-size: 11px; opacity: .75; padding-block: 0 2px; }
+#klasyfikacja i, #wyniki i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; }
+#klasyfikacja span:nth-child(n+4) { text-align: right; }
+#odliczanie { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: 150px; font-weight: 900; line-height: 1; text-align: center; color: #ffd34d; text-shadow: 0 6px 30px rgb(0 0 0 / .7), 0 0 6px rgb(0 0 0 / .7); pointer-events: none; }
+#odliczanie.tekst { font-size: 30px; width: max-content; max-width: calc(100% - 32px); }
+#wyniki { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 26px 32px; border-radius: 22px; background: rgb(24 20 18 / .9); text-align: center; max-width: calc(100% - 32px); }
+#wyniki h2 { font-size: 34px; margin-bottom: 14px; }
+#wyniki table { border-collapse: collapse; margin: 0 auto 20px; font-size: 17px; font-variant-numeric: tabular-nums; }
+#wyniki th { font-size: 13px; opacity: .75; } #wyniki th, #wyniki td { padding: 6px 12px; text-align: left; white-space: nowrap; }
+#wyniki tr.gracz { background: rgb(255 211 77 / .22); } #wyniki i { margin-right: 8px; vertical-align: -1px; }
+#wyniki button { height: 48px; padding: 0 28px; border: 0; border-radius: 24px; background: #ffd34d; color: #221b10; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+#wyniki .przyciski { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#wyniki #nastepny-tor { background: #2fc4b2; color: #06231f; }
+#wyniki button:hover { filter: brightness(1.08); } #wyniki button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#klasyfikacja[hidden], #odliczanie[hidden], #wyniki[hidden], #wyscig[hidden], #komunikat[hidden], #podpowiedz[hidden], #stan[hidden], #licznik[hidden] { display: none; }
+@media (max-width: 700px) { #panel { max-width: calc(100% - 32px); } #panel > button { height: 36px; padding: 0 12px; font-size: 13px; } #wyscig { top: 190px; } #komunikat { font-size: 21px; } #licznik, #licznik[class] { width: 140px; } #klasyfikacja { font-size: 12px; } #klasyfikacja li { grid-template-columns: 12px 14px 68px 24px 54px; } #klasyfikacja span:nth-child(5) { display: none; } #odliczanie { font-size: 100px; } #stan { top: 130px; font-size: 16px; } }
+
+/* ---------- Ekran dotykowy: lewy kciuk skręca, prawy trzyma gaz i hamulce, a reszta przycisków chowa się w menu. */
+#dotyk, #menu, #obroc, #od-nowa { display: none; }
+body.dotyk { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; position: fixed; inset: 0; --l: max(12px, env(safe-area-inset-left)); --p: max(12px, env(safe-area-inset-right)); --d: max(12px, env(safe-area-inset-bottom)); --g: max(10px, env(safe-area-inset-top)); }
+body.dotyk #dotyk { display: block; } body.dotyk #dotyk[hidden], body.dotyk #menu[hidden] { display: none; }
+#kierownica, #pedaly { position: fixed; bottom: 0; touch-action: none; }
+#kierownica { left: 0; width: 42vw; height: 62vh; --x: calc(var(--l) + 100px); --y: calc(100% - var(--d) - 58px); }
+#tor-kierownicy { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: 184px; height: 76px; border-radius: 38px; background: rgb(24 20 18 / .5); border: 2px solid rgb(255 255 255 / .4); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; pointer-events: none; }
+#tor-kierownicy i { font-style: normal; font-size: 17px; opacity: .85; }
+#uchwyt { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: #ffd34d; box-shadow: 0 3px 10px rgb(0 0 0 / .4), inset 0 0 0 8px #ffdf80; }
+#pedaly { right: 0; width: 300px; height: 240px; }
+#pedaly b { position: absolute; display: grid; place-items: center; border-radius: 50%; border: 2px solid rgb(255 255 255 / .55); font-size: 14px; pointer-events: none; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+#pedaly [data-co=gaz] { right: var(--p); bottom: calc(var(--d) + 4px); width: 112px; height: 112px; background: rgb(34 160 84 / .72); font-size: 20px; }
+#pedaly [data-co=hamulec] { right: calc(var(--p) + 124px); bottom: var(--d); width: 82px; height: 82px; background: rgb(214 58 44 / .72); }
+#pedaly [data-co=reczny] { right: calc(var(--p) + 88px); bottom: calc(var(--d) + 100px); width: 74px; height: 74px; background: rgb(24 20 18 / .66); }
+#pedaly b.wcisniety { filter: brightness(1.35); transform: scale(.94); border-color: #fff; }
+body.dotyk #menu { display: block; position: fixed; z-index: 3; right: var(--p); top: var(--g); height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: rgb(24 20 18 / .72); color: inherit; font: inherit; }
+body.dotyk #panel { display: none; }
+body.dotyk.menu-otwarte #panel { display: flex; z-index: 2; inset: 0; width: auto; max-width: none; padding: calc(var(--g) + 54px) var(--p) var(--d) var(--l); justify-content: center; align-content: center; gap: 12px; background: rgb(24 20 18 / .78); overflow: auto; touch-action: pan-y; }
+body.dotyk.menu-otwarte #panel > button { height: 46px; padding: 0 18px; font-size: 15px; background: rgb(255 255 255 / .16); } body.dotyk #od-nowa { display: block; } body.dotyk #lakiery button { width: 38px; height: 38px; }
+body.dotyk.menu-otwarte #dotyk { display: none; }
+body.dotyk #wyscig { left: var(--l); top: var(--g); padding: 8px 14px; } body.dotyk #podpowiedz { top: 52%; }
+body.dotyk #klasyfikacja { left: calc(var(--l) + 236px); top: var(--g); bottom: auto; padding: 5px; font-size: 12px; } body.dotyk #klasyfikacja li { grid-template-columns: 12px 12px 72px 26px 58px; gap: 6px; padding: 2px 6px; } body.dotyk #klasyfikacja span:nth-child(5), body.dotyk #klasyfikacja li.opis { display: none; }
+body.dotyk #licznik, body.dotyk #licznik[class] { left: 46%; right: auto; transform: translateX(-50%); bottom: var(--d); width: 118px; }
+body.dotyk #wyniki { z-index: 4; }
+@media (max-height: 480px) {
+  body.dotyk #wyscig { font-size: 12px; } body.dotyk #w-czas { font-size: 21px; } body.dotyk #wyscig small { font-size: 11px; } body.dotyk #klasyfikacja { left: calc(var(--l) + 196px); font-size: 11px; }
+  body.dotyk #komunikat { font-size: 20px; top: 31%; } body.dotyk #stan { top: 106px; font-size: 14px; padding: 6px 14px 10px; } body.dotyk #odliczanie { font-size: 96px; } body.dotyk #odliczanie.tekst { font-size: 22px; }
+  body.dotyk #wyniki { padding: 12px 22px; } body.dotyk #wyniki h2 { font-size: 22px; margin-bottom: 6px; } body.dotyk #wyniki table { font-size: 14px; margin-bottom: 10px; } body.dotyk #wyniki td, body.dotyk #wyniki th { padding: 3px 10px; }
+}
+/* W pionie gra stoi i prosi o obrócenie. */
+@media (pointer: coarse) and (orientation: portrait) { #obroc { display: grid; place-content: center; justify-items: center; gap: 10px; position: fixed; inset: 0; z-index: 9; background: #2b2724; font-size: 26px; text-align: center; padding: 24px; } #obroc small { font-size: 16px; opacity: .8; } }
+.telefonik { width: 62px; height: 112px; border: 5px solid #ffd34d; border-radius: 13px; margin-bottom: 22px; animation: obrot 2.4s ease-in-out infinite; }
+@keyframes obrot { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .telefonik { animation: none; transform: rotate(90deg); } }
+/* Po mecie kierownica i pedały znikają, żeby nie zasłaniały przycisków. */
+body.dotyk:has(#wyniki:not([hidden])) #dotyk { display: none; }
+@media (max-width: 700px) { body.dotyk #podpowiedz { font-size: 12px; width: auto; max-width: 46vw; left: 46%; white-space: normal; text-align: center; top: 40%; } }
+
+/* ---------- Strona tytułowa: menu po lewej, a po prawej wybrane autko na torze. */
+.na-tytule :is(#wyscig, #klasyfikacja, #licznik, #panel, #menu, #dotyk, #stan, #komunikat, #podpowiedz, #odliczanie, #wyniki) { display: none !important; }
+#tytul { position: fixed; inset: 0; z-index: 5; width: min(560px, 47vw); padding: clamp(14px, 2.6vh, 44px) 24px clamp(14px, 3vh, 32px) max(clamp(16px, 4vw, 56px), env(safe-area-inset-left)); display: flex; flex-direction: column; gap: clamp(8px, 1.3vh, 18px); overflow: auto; touch-action: pan-y; background: linear-gradient(90deg, rgb(28 20 48 / .92) 55%, rgb(28 20 48 / .6) 80%, transparent); }
+#tytul[hidden] { display: none; }
+#tytul header { display: flex; justify-content: space-between; align-items: flex-start; padding-right: 8%; }
+/* Napis: ciężkie MICRO, a RACER jedną wstęgą, jak chromowane emblematy z tyłu sportowych aut z lat 80. */
+#tytul h1 { margin: 0; line-height: 0; } #tytul h1 svg { width: clamp(220px, 38vh, 400px); overflow: visible; filter: drop-shadow(0 5px 7px rgb(0 0 0 / .45)); }
+.n-micro text { font: italic 900 45px "Arial Black", Impact, system-ui, sans-serif; letter-spacing: -.02em; fill: #ffd23f; stroke: #b3261a; stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
+.n-cien, .n-brzeg, .n-lico, .n-smugi { fill: none; stroke-linecap: butt; stroke-linejoin: round; } .n-cien { stroke: #7f1a12; stroke-width: 20; transform: translate(3px, 6px); } .n-brzeg { stroke: #d6352b; stroke-width: 20; } .n-lico { stroke: #fff; stroke-width: 11.5; } .n-smugi { stroke: #ffd23f; stroke-width: 5; }
+.na-tytule::after { content: ''; position: fixed; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse 36% 52% at 70% 56%, transparent 65%, rgb(16 9 34 / .45) 150%); }
+#t-jezyk { display: flex; border-radius: 20px; overflow: hidden; background: rgb(255 255 255 / .14); flex: none; }
+#tytul button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+#t-jezyk button { min-width: 46px; height: 40px; background: none; } #t-jezyk button[aria-pressed=true] { background: #fff; color: #1c1430; }
+#t-tryby { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-right: 8%; }
+#t-tryby button { display: grid; gap: 2px; align-content: center; text-align: left; padding: clamp(7px, 1.4vh, 13px) 16px; border-radius: 14px; background: rgb(255 255 255 / .12); box-shadow: inset 0 0 0 2px transparent; }
+#t-tryby b { font-size: 18px; } #t-tryby small { font-size: 13px; font-weight: 500; opacity: .86; }
+#t-tryby button[aria-pressed=true] { background: #ffd23f; color: #1c1430; } #t-tryby button:disabled { opacity: .5; cursor: default; }
+.pole { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 12px; padding-right: 8%; } .pole[hidden] { display: none; }
+.pole > :first-child { font-size: 14px; opacity: .86; }
+.pole small { display: block; margin-top: 5px; font-size: 13px; font-weight: 500; opacity: .86; }
+#t-imie { width: 200px; height: 42px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: #1c1430; font: 700 16px system-ui, sans-serif; user-select: text; -webkit-user-select: text; } #t-imie:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+.wybor { display: flex; flex-wrap: wrap; gap: 8px; }
+.wybor button { min-height: 40px; padding: 0 15px; border-radius: 20px; background: rgb(255 255 255 / .12); } .wybor button:hover { background: rgb(255 255 255 / .22); } #tytul .wybor:not(#t-kolory) button[aria-pressed=true] { background: #fff; color: #1c1430; }
+#t-kolory button { width: 38px; min-height: 38px; padding: 0; border-radius: 50%; } #t-kolory button[aria-pressed=true] { box-shadow: 0 0 0 3px #1c1430, 0 0 0 6px #fff; } #tytul #t-kolory { gap: 9px; }
+#tytul #t-start { align-self: flex-start; min-height: 58px; padding: 0 44px; border-radius: 29px; background: #2fbf5b; color: #06280f; font-size: 22px; font-weight: 900; box-shadow: 0 5px 0 #17803a; } #tytul #t-start:hover { background: #45d973; } #tytul #t-start:active { transform: translateY(4px); box-shadow: 0 1px 0 #17803a; }
+#t-sterowanie { font-size: 13px; font-weight: 500; opacity: .86; padding-right: 8%; }
+@media (max-height: 520px) { /* telefon w poziomie */
+  /* Telefon w poziomie: imię w pierwszym wierszu, bez podpisów, żeby wszystko zmieściło się bez przewijania. */
+  #tytul { width: max(66vw, 460px); flex-flow: row wrap; align-items: center; align-content: flex-start; gap: 7px 10px; padding-top: 10px; padding-bottom: 8px; }
+  #tytul header { display: contents; } #tytul h1 { order: -3; } #tytul h1 svg { width: 118px; }
+  #tytul > * { flex: 0 0 92%; } #tytul > .pole:has(#t-imie) { flex: 0 1 100px; order: -2; padding-right: 0; } #t-jezyk { order: -1; margin-left: 0; } #t-imie { width: 100%; height: 36px; } #t-jezyk button { height: 36px; min-width: 40px; }
+  #t-tryby { grid-template-columns: repeat(3, auto); gap: 6px; padding-right: 0; } #t-tryby button { padding: 6px 9px; min-height: 40px; text-align: center; } #t-tryby b { font-size: 13px; line-height: 1.1; } #t-tryby small { display: none; }
+  .pole { grid-template-columns: 1fr; } .pole > :first-child:not(.wybor) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .pole small { display: none; }
+  .wybor { gap: 6px; } .wybor button { padding: 0 10px; font-size: 13px; min-height: 36px; } #t-plansze, #t-auta { gap: 4px; } #t-auta button { padding: 0 8px; font-size: 12px; } #t-plansze button { padding: 0 8px; font-size: 12px; } #t-kolory button { width: 36px; padding: 0; }
+  #tytul #t-start { flex: 0 0 auto; min-height: 44px; font-size: 18px; position: sticky; bottom: 0; } #t-sterowanie { display: none; }
+}
+@media (max-width: 900px) and (min-height: 521px) { #tytul { width: 100%; background: linear-gradient(90deg, rgb(28 20 48 / .93), rgb(28 20 48 / .8)); } }
+
+/* Wyniki w zawodach: dwie tabele obok siebie. */
+.tabele { display: flex; flex-wrap: wrap; gap: 10px 34px; justify-content: center; } .tabele section[hidden] { display: none; } .tabele h3 { font-size: 15px; opacity: .86; margin-bottom: 4px; }
+#wyniki { max-width: calc(100% - 24px); max-height: calc(100% - 16px); overflow: auto; } #wyniki .przyciski { flex-wrap: wrap; justify-content: center; } #wyniki [hidden] { display: none; }
+#do-tytulu { background: rgb(255 255 255 / .16) !important; color: #fff !important; }
+#ogolna b { font-size: 1.15em; }
+
+@media (max-width: 700px) and (max-height: 520px) { body:not(.dotyk) #wyscig { top: 60px; padding: 6px 12px; } } /* małe okno: czas nie wchodzi na klasyfikację */

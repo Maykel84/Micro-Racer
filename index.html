@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Micro Racer</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styl.css">
+  <script type="importmap">
+    { "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+  </script>
+</head>
+<body>
+  <canvas id="gra" tabindex="0" aria-label="Gra: jazda autkiem"></canvas>
+  <div id="brud" aria-hidden="true"></div>
+  <div id="ladowanie"><p id="ladowanie-tekst" data-t="Wczytuję tor…">Wczytuję tor…</p></div>
+  <p id="podpowiedz" hidden></p>
+  <div id="wyscig" hidden><b id="w-okrazenie"></b><span id="w-czas"></span><small id="w-punkty"></small><small id="w-najlepszy"></small></div>
+  <ol id="klasyfikacja" aria-label="Klasyfikacja wyścigu" data-ta="Klasyfikacja wyścigu" hidden></ol>
+  <p id="odliczanie" role="status" hidden></p>
+  <div id="wyniki" role="dialog" aria-labelledby="wyniki-tytul" hidden>
+    <h2 id="wyniki-tytul"></h2>
+    <div class="tabele">
+      <section><h3 id="wyniki-naglowek"></h3><table><thead><tr><th></th><th data-t="Autko">Autko</th><th data-t="Czas">Czas</th><th data-t="Najlepsze okr.">Najlepsze okr.</th></tr></thead><tbody id="wyniki-lista"></tbody></table></section>
+      <section id="ogolna" hidden><h3 data-t="Klasyfikacja ogólna">Klasyfikacja ogólna</h3><table><thead id="ogolna-naglowek"></thead><tbody id="ogolna-lista"></tbody></table></section>
+    </div>
+    <div class="przyciski"><button id="jeszcze-raz" data-t="Jeszcze raz">Jeszcze raz</button><button id="nastepny-tor">Następny tor</button><button id="do-tytulu" data-t="Strona tytułowa">Strona tytułowa</button></div>
+  </div>
+  <p id="komunikat" role="status" hidden></p>
+  <div id="stan" hidden><span id="stan-tekst"></span><i id="stan-pasek"></i></div>
+  <div id="licznik" hidden></div>
+  <div id="dotyk" hidden>
+    <div id="kierownica" aria-label="Skręt: przesuń kciuk w lewo lub w prawo" data-ta="Skręt: przesuń kciuk w lewo lub w prawo"><div id="tor-kierownicy"><i>◀</i><b id="uchwyt"></b><i>▶</i></div></div>
+    <div id="pedaly"><b data-co="reczny" data-t="Ręczny">Ręczny</b><b data-co="hamulec" data-t="Hamulec">Hamulec</b><b data-co="gaz" data-t="Gaz">Gaz</b></div>
+  </div>
+  <button id="menu" aria-expanded="false" aria-controls="panel" hidden>Menu</button>
+  <div id="panel" hidden>
+    <button id="tytulowa" data-t="Strona tytułowa">Strona tytułowa</button>
+    <button id="muzyka"></button>
+    <button id="efekty"></button>
+    <button id="za-autkiem" data-t="Widok zza autka">Widok zza autka</button>
+    <button id="jakosc">Grafika: wysoka</button>
+    <button id="od-nowa" data-t="Od nowa">Od nowa</button>
+  </div>
+  <div id="obroc" role="alert"><div class="telefonik"></div><p data-t="Obróć telefon">Obróć telefon</p><small data-t="W Micro Racer gra się w poziomie">W Micro Racer gra się w poziomie</small></div>
+  <form id="tytul" hidden autocomplete="off">
+    <header><h1 aria-label="Micro Racer"><svg viewBox="-26 -58 352 128" aria-hidden="true">
+      <defs><g id="n-wstega"><path d="M0 50V14Q0 0 14 0H66Q78 0 78 12V50H54Q44 50 44 38Q44 26 54 26H78M78 50H142M126 0H106Q94 0 94 12V38Q94 50 106 50M142 26H172V12Q172 0 160 0H154Q142 0 142 12V38Q142 50 154 50H190V14Q190 0 204 0H300"/></g></defs>
+      <g class="n-micro"><text x="-14" y="-15">MICRO</text></g><g transform="skewX(-16)"><use href="#n-wstega" class="n-cien"/><use href="#n-wstega" class="n-brzeg"/><use href="#n-wstega" class="n-lico"/><path class="n-smugi" d="M206 20H282M206 33H258M206 45H236"/></g></svg></h1><div id="t-jezyk" role="group" aria-label="Język / Language"></div></header>
+    <div id="t-tryby" role="group" aria-label="Tryb gry" data-ta="Tryb gry"></div>
+    <div class="pole"><label for="t-imie" data-t="Twoje imię">Twoje imię</label><input id="t-imie" maxlength="12" placeholder="Ty" spellcheck="false" enterkeyhint="done"></div>
+    <div class="pole"><span data-t="Autko">Autko</span><div id="t-auta" class="wybor" role="group" aria-label="Autko" data-ta="Autko"></div></div>
+    <div class="pole"><span data-t="Kolor">Kolor</span><div id="t-kolory" class="wybor" role="group" aria-label="Kolor" data-ta="Kolor"></div></div>
+    <div class="pole" id="t-poziom-pole"><span data-t="Poziom">Poziom</span><div><div id="t-poziomy" class="wybor" role="group" aria-label="Poziom" data-ta="Poziom"></div><small id="t-poziom-opis"></small></div></div>
+    <div class="pole" id="t-plansza-pole"><span data-t="Plansza">Plansza</span><div id="t-plansze" class="wybor" role="group" aria-label="Plansza" data-ta="Plansza"></div></div>
+    <button id="t-start" type="submit"></button>
+    <p id="t-sterowanie"></p>
+  </form>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
