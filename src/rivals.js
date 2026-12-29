@@ -25,13 +25,21 @@ export function tempoWzgledem({ czekaja, goni, pierwszy }, { przewaga, ulamek, z
 }
 // All cars in the game. The player picks one and the others drive as rivals.
 export const SKLAD = [
-  { imie: 'Sportowe', auto: 'sportowe', kolor: '#a5090f' },
-  { imie: 'Van', auto: 'van', kolor: '#00717c' },
-  { imie: 'Terenówka', auto: 'terenowka', kolor: '#e9a100' },
-  { imie: 'Kombi', auto: 'osobowka', kolor: '#0a2f9c' },
-  { imie: 'Kompakt', auto: 'kompakt', kolor: '#07542f' },
-  { imie: 'Autobus', auto: 'autobus', kolor: '#d64408' },
+  { imie: 'Apex Sport', auto: 'apex', kolor: '#b00c18' },
+  { imie: 'Turbo Hauler', auto: 'hauler', kolor: '#4a1a78' },
+  { imie: 'Drift Wagon', auto: 'wagon', kolor: '#12397f' },
+  { imie: 'Rally Storm', auto: 'rally', kolor: '#f2f0ea' },
+  { imie: 'Terra-Beast 4x4', auto: 'beast', kolor: '#c94a0e' },
+  { imie: 'Mad Bus', auto: 'madbus', kolor: '#f2a100' },
+  { imie: 'Micro Monster', auto: 'monster', kolor: '#86cf1a' },
+  { imie: 'Sand Storm', auto: 'buggy', kolor: '#0aa6c2' },
 ];
+// Names of the computer drivers. Every visit to the page deals them out again, and nobody is called the same as the player.
+const KIEROWCY = ['Turbo Tola', 'Kuba Gazik', 'Zuza Zoom', 'Szybki Olo', 'Max Drift', 'Mila Nitro', 'Leo Rakieta', 'Iga Iskra', 'Bruno Bam', 'Pola Pirat', 'Franek Fura', 'Nina Neon', 'Oskar Opona', 'Hela Hop', 'Antek As', 'Lena Lont'];
+export function rozdajImiona(ile, los = Math.random) {
+  const pula = [...KIEROWCY], imiona = Array.from({ length: ile + 1 }, () => pula.splice(Math.floor(los() * pula.length), 1)[0]);
+  return (nr, gracz) => (imiona[nr].toLowerCase() === gracz.trim().toLowerCase() ? imiona[ile] : imiona[nr]);
+}
 const BLEDY = ['gapiSie', 'zaSzybko', 'wLewo', 'wPrawo', 'zwalnia'];
 
 export function noweSterowanie(poziom, tempo, los) {

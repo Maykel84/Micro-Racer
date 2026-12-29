@@ -15,7 +15,7 @@ export const udaloSie = () => { if (LEKKO) oznacz(OSZCZEDNIE ? 1 : 0); }; // a p
 
 // Loading report. A phone that runs out of memory closes the page without a word, so the last step is written down all the time
 // and shown after the next opening. It stays in the player's browser and is not sent anywhere.
-export const WERSJA = '1.1.9';
+export const WERSJA = '1.2.0';
 const RAPORT = 'raport-wczytywania', ZA_DLUGO = 25000; let od = 0, plansza = '', ostatni = '', blad = '';
 const poprzedni = LEKKO ? pamiec((p) => p.getItem(RAPORT)) : null;
 export const raport = () => `v${WERSJA}${OSZCZEDNIE ? ' min' : ''} | ${plansza} | ${ostatni} | ${Math.round((performance.now() - od) / 1000)} s${blad && ` | ${blad}`}`;

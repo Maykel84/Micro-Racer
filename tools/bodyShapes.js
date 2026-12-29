@@ -36,15 +36,6 @@ function pudelko(x, y, z, sx, sy, sz, r) {
   return Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(Math.max(a, b, c), 0) - r;
 }
 
-export const KOLA = {
-  sportowe: { przod: 2.42, tyl: -2.32, rPrzod: 0.63, rTyl: 0.67 },
-  van: { przod: 2.5, tyl: -2.3, rPrzod: 0.72, rTyl: 0.72 },
-  terenowka: { przod: 2.35, tyl: -2.3, rPrzod: 0.86, rTyl: 0.86 },
-  osobowka: { przod: 2.42, tyl: -2.25, rPrzod: 0.65, rTyl: 0.65 },
-  kompakt: { przod: 2.02, tyl: -2.06, rPrzod: 0.6, rTyl: 0.6 },
-  autobus: { przod: 2.75, tyl: -2.2, rPrzod: 0.92, rTyl: 0.92 },
-};
-
 // Ordinary body: lower part with bonnet and boot, cabin, wheel arches and bumpers. Curves along the car describe the shape.
 function nadwozie(k, o) {
   return (xx, y, z) => {
@@ -60,15 +51,12 @@ function nadwozie(k, o) {
     kab = przetnij(kab, Math.max(o.pas - 0.5 - y, z - o.kabPrzod, o.kabTyl - z), 0.16);
     f = lacz(f, kab, 0.1);
     for (const [zk, r] of [[k.przod, k.rPrzod], [k.tyl, k.rTyl]]) {
-      const od = Math.hypot(z - zk, y - r);
-      if (o.kanciaste) { // off-roader: a wide angular opening, the flat mudguards above it are separate parts
-        f = wytnij(f, Math.max((((Math.abs(z - zk) / 1.0) ** 5 + (Math.max(0, y - r) / 0.9) ** 5) ** 0.2 - 1) * r, 1.02 - x), 0.05); continue;
-      }
+      const yk = k.yk ?? r, od = Math.hypot(z - zk, y - yk), dol = yk - r;
       // Wheel arches: a thin rim, or a full round mudguard as on old lorries.
-      if (o.blotniki) f = lacz(f, Math.max(Math.hypot((od - r - 0.13) * 0.9, Math.max(0, Math.abs(x - 1.5) - 0.34)) - 0.17, r * 0.55 - y), 0.22);
-      else f = lacz(f, przetnij(Math.max(Math.abs(od - r - 0.16) - o.rant, 1.0 - x, r * 0.6 - y), x - o.obrys(zk) - o.poszerz, 0.09), 0.12);
-      f = wytnij(f, Math.max(od - r - 0.1, 1.05 - x), 0.1);
-      if (!o.blotniki) f = lacz(f, scianka(x, y, od, r), 0.06);
+      if (o.blotniki) f = lacz(f, Math.max(Math.hypot((od - r - 0.13) * 0.9, Math.max(0, Math.abs(x - (o.blotnikX ?? 1.5)) - 0.34)) - 0.17, dol + r * 0.55 - y), 0.22);
+      else f = lacz(f, przetnij(Math.max(Math.abs(od - r - 0.16) - o.rant, (o.wn ?? 1.0) - x, dol + r * 0.6 - y), x - o.obrys(zk) - o.poszerz, 0.09), 0.12);
+      f = wytnij(f, Math.max(od - r - 0.1, (o.wn ?? 1.0) + .05 - x), 0.1);
+      if (!o.blotniki && !o.bezScianki) f = lacz(f, scianka(x, y, od, r), 0.06);
     }
     for (const [zz, yy, hh] of o.zderzaki) f = lacz(f, pudelko(x, y - yy, z - zz + Math.sign(zz) * 0.05 * x * x, o.obrys(zz) + 0.08, hh, 0.2, 0.1), 0.05);
     for (const [px, py, pz, sx, sy, sz] of o.wneki ?? []) f = wytnij(f, pudelko(x - px, y - py, z - pz, sx, sy, sz, 0.06), 0.06);
@@ -80,95 +68,85 @@ function nadwozie(k, o) {
 // Inner wall of a wheel arch. Without it a low bonnet would leave a hole between the arch and the body.
 const scianka = (x, y, od, r) => Math.max(Math.abs(x - 1.03) - 0.045, od - r - 0.16, r - y);
 
-// Van in the style of old buses: rounded nose, upright sides, tall windscreen and a long, slightly curved roof.
-const van = () => nadwozie(KOLA.van, {
-  maska: krzywa([[-4, 1.7], [3.1, 1.7], [3.62, 1.6], [3.92, 1.3]]), obrys: krzywa([[-4, 1.5], [-3.5, 1.72], [2.6, 1.75], [3.3, 1.67], [3.98, 1.36]]),
-  dach: krzywa([[-3.95, 2.2], [-3.78, 2.72], [-3.4, 3.03], [-2.4, 3.17], [1.4, 3.19], [2.5, 3.08], [2.95, 2.82], [3.32, 2.3], [3.7, 1.66], [4, 1.1]]),
-  pas: 1.68, prog: 0.26, przod: 3.95, tyl: -3.88, luk: 0.075, wypukla: 0.03, rog: 0.46, wys: 3.19, kabDol: 1.68, kabGora: 1.33, stromo: 0.66, rogDachu: 0.5, kabPrzod: 3.8, kabTyl: -3.8,
-  rant: 0.04, poszerz: 0.07, blistry: 0.05, zderzaki: [[3.86, 0.5, 0.13], [-3.84, 0.5, 0.13]],
-});
-
-// Off-roader: a narrow angular body, high off the ground. The wide, flat mudguards stand out from it.
-const terenowka = () => nadwozie(KOLA.terenowka, {
-  maska: krzywa([[-4, 2.05], [0.9, 2.05], [3.2, 2.0], [3.8, 1.94]]), obrys: krzywa([[-4, 1.52], [1.1, 1.53], [2.2, 1.44], [3.8, 1.34]]),
-  dach: krzywa([[-3.7, 2.99], [-3.4, 3.08], [0.4, 3.1], [0.72, 2.98], [1.2, 2.05], [1.4, 1.5]]),
-  pas: 2.02, prog: 0.78, przod: 3.62, tyl: -3.6, luk: 0.012, wypukla: 0.02, rog: 0.13, wys: 3.1, kabDol: 1.49, kabGora: 1.34, stromo: 0.72, rogDachu: 0.15, kabPrzod: 1.45, kabTyl: -3.56,
-  kanciaste: true, zderzaki: [[3.78, 0.86, 0.17], [-3.68, 0.86, 0.17]], dodatki: [[0, 2.02, 2.2, 0.46, 0.055, 0.85]],
-});
-
-// Fast estate: low and wide, with a long roof falling towards a slanted tailgate, swollen arches and a blunt nose.
-const osobowka = () => nadwozie(KOLA.osobowka, {
-  maska: krzywa([[-4, 1.5], [1.2, 1.5], [2.2, 1.45], [3.2, 1.32], [3.75, 1.16], [3.98, 0.94]]), obrys: krzywa([[-4, 1.46], [-3.4, 1.68], [-2.2, 1.76], [0, 1.68], [2.4, 1.75], [3.3, 1.66], [3.98, 1.36]]),
-  dach: krzywa([[-3.95, 1.36], [-3.72, 1.62], [-3.3, 2.06], [-2.9, 2.27], [-1.6, 2.4], [-0.2, 2.42], [0.45, 2.3], [1.1, 1.94], [1.85, 1.46], [2.3, 1.05]]),
-  pas: 1.46, prog: 0.26, przod: 3.95, tyl: -3.9, luk: 0.06, wypukla: 0.03, rog: 0.24, wys: 2.42, kabDol: 1.52, kabGora: 1.14, stromo: 0.72, rogDachu: 0.26, kabPrzod: 2.25, kabTyl: -3.8,
-  rant: 0.06, poszerz: 0.08, blistry: 0.09, zderzaki: [[3.86, 0.5, 0.18], [-3.82, 0.54, 0.2]],
-  wneki: [[0, 0.72, 4.06, 0.74, 0.26, 0.17], [1.24, 0.56, 4.0, 0.24, 0.16, 0.22], [0.62, 1.52, 2.62, 0.17, 0.07, 0.36]],
-  dodatki: [[0, 2.24, -3.24, 1.0, 0.035, 0.24], [0, 1.45, 2.4, 0.32, 0.03, 0.9]],
-});
-
-// Compact: a rally hatchback from the old days. The arches are light creases, and the windows and tailgate are steeply slanted.
-const kompakt = () => nadwozie(KOLA.kompakt, {
-  maska: krzywa([[-3.3, 1.42], [1.2, 1.44], [2.2, 1.34], [2.8, 1.2], [3.2, 1.02]]), obrys: krzywa([[-3.3, 1.3], [-2.9, 1.44], [-2, 1.49], [2, 1.48], [2.8, 1.4], [3.2, 1.24]]),
-  dach: krzywa([[-3.2, 1.42], [-2.98, 1.8], [-2.62, 2.26], [-2.2, 2.42], [-1.2, 2.48], [-0.2, 2.46], [0.22, 2.33], [0.75, 1.92], [1.3, 1.46], [1.7, 1.0]]),
-  pas: 1.42, prog: 0.27, przod: 3.14, tyl: -3.12, luk: 0.05, wypukla: 0.03, rog: 0.24, wys: 2.48, kabDol: 1.33, kabGora: 1.06, stromo: 0.72, rogDachu: 0.24, kabPrzod: 1.7, kabTyl: -3.02,
-  rant: 0.05, poszerz: 0.13, blistry: 0.16, zderzaki: [[3.06, 0.54, 0.2], [-3.04, 0.56, 0.2]], wneki: [[0, 0.5, 3.24, 0.72, 0.07, 0.2]],
-  dodatki: [[0, 2.36, -2.74, 0.98, 0.035, 0.24], [0, 2.49, -0.32, 0.2, 0.06, 0.2], [0, 1.36, 2.0, 0.3, 0.035, 0.7], [0, 0.27, 3.16, 1.16, 0.03, 0.16]],
-});
-
-// School bus: a rounded passenger box, a separate rounded bonnet between full mudguards and large off-road wheels.
-const autobus = () => nadwozie(KOLA.autobus, {
-  maska: krzywa([[-4, 2.3], [2, 2.36], [2.7, 2.34], [3.4, 2.2], [3.75, 2.04], [3.95, 1.8]]), obrys: krzywa([[-4, 1.64], [-3.6, 1.8], [1.7, 1.8], [2.15, 1.52], [3.2, 1.32], [3.95, 1.16]]),
-  dach: krzywa([[-3.98, 3.3], [-3.8, 3.8], [-3.3, 4.12], [-1, 4.24], [1.2, 4.18], [1.75, 4.0], [2.08, 3.5], [2.32, 2.5], [2.5, 1.7]]),
-  pas: 2.26, prog: 0.85, przod: 3.9, tyl: -3.9, luk: 0.05, wypukla: 0.09, rog: 0.3, wys: 4.24, kabDol: 1.8, kabGora: 1.54, stromo: 0.7, rogDachu: 0.72, kabPrzod: 2.42, kabTyl: -3.88,
-  blotniki: true, zderzaki: [[3.98, 0.94, 0.15], [-3.92, 0.98, 0.17]], wneki: [[0, 1.6, 4.0, 0.6, 0.36, 0.14]],
-});
-
-function sportowe() {
-  const k = KOLA.sportowe;
-  const maska = krzywa([[-4.05, 1.42], [-3.6, 1.52], [-2.4, 1.52], [-1, 1.42], [0.6, 1.37], [1.6, 1.35], [2.6, 1.25], [3.4, 1.07], [3.8, 0.94], [4.05, 0.8]]);
-  const spod = krzywa([[-4.05, 0.5], [-3.4, 0.34], [-2, 0.28], [2.6, 0.28], [4.05, 0.32]]);
-  const obrys = krzywa([[-4.05, 1.42], [-3.6, 1.64], [-2.4, 1.78], [-0.9, 1.7], [0.4, 1.65], [2.3, 1.73], [3.2, 1.64], [3.75, 1.44], [4.05, 1.16]]);
-  const dach = krzywa([[-3.5, 1.35], [-2.6, 1.72], [-1.6, 2.1], [-0.7, 2.3], [-0.05, 2.32], [0.5, 2.18], [1.1, 1.82], [1.75, 1.36], [2.2, 1.0]]);
-
+// 01 Apex Sport: a long-distance racing car with a teardrop cabin between tall wings.
+function apex() {
+  const deck = krzywa([[-4.05, 1.18], [-3, 1.3], [-1.6, 1.36], [-0.4, 1.2], [1.2, 1.06], [2.4, 0.86], [3.4, 0.62], [4.05, 0.42]]);
+  const obrys = krzywa([[-4.05, 1.68], [-2.3, 1.86], [-1.1, 1.72], [0.2, 1.5], [1.2, 1.6], [2.35, 1.84], [3.3, 1.76], [4.05, 1.5]]);
+  const dach = krzywa([[-3.7, 1.2], [-2.6, 1.62], [-1.5, 2.0], [-0.6, 2.16], [0.1, 2.12], [0.8, 1.84], [1.5, 1.42], [2.3, 0.88]]);
   return (xx, y, z) => {
     const x = Math.abs(xx);
-    // Lower part: bonnet, wings, doors, rear.
-    const w = obrys(z) - 0.16 * gladko(0.95, 1.7, y) - 0.12 * (1 - gladko(0.28, 0.7, y))
-      - 0.04 * dzwon(y, 0.8, 0.2) * dzwon(z, 0.1, 1.4);
-    const blotnik = 0.15 * dzwon(z, k.przod, 1.0) * gladko(0.5, 1.3, x)
-      + 0.16 * dzwon(z, k.tyl, 1.15) * gladko(0.7, 1.5, x);
-    const gora = maska(z) + blotnik - 0.05 * x * x * 0.4 + 0.03 * dzwon(x, 0, 0.6) * dzwon(z, 2.3, 1.2);
-    let f = przetnij((x - w) * 0.95, (y - gora) * 0.9, 0.42);
-    f = przetnij(f, spod(z) - y, 0.22);
-    f = przetnij(f, Math.abs(z) - 4.0 + 0.05 * x * x, 0.3);
-
-    // Cabin.
-    const wysokosc = zakres((y - 1.3) / 1.05);
-    const wk = mieszaj(1.42, 0.98, wysokosc) - 0.12 * gladko(-1.4, -3.2, z);
-    let kab = przetnij((x - wk) * 0.9, (y - dach(z) + 0.05 * x * x) * 0.8, 0.3);
-    kab = przetnij(kab, Math.max(1.0 - y, Math.abs(z + 0.6) - 2.8), 0.1);
-    f = lacz(f, kab, 0.13);
-
-    // Widened arches and wheel cut-outs.
-    for (const [zk, r] of [[k.przod, k.rPrzod], [k.tyl, k.rTyl]]) {
-      const od = Math.hypot(z - zk, y - r);
-      const rant = przetnij(Math.max(Math.abs(od - r - 0.17) - 0.07, 1.0 - x, r * 0.75 - y), x - obrys(zk) - 0.03, 0.1);
-      f = lacz(f, rant, 0.14);
-      f = wytnij(f, Math.max(od - r - 0.1, 1.08 - x), 0.1); f = lacz(f, scianka(x, y, od, r), 0.06);
-    }
-
-    // Air intakes: front, sides behind the doors, ribs on the bonnet.
-    f = wytnij(f, pudelko(x, y - 0.55, z - 4.05, 0.62, 0.13, 0.42, 0.09), 0.08);
-    f = wytnij(f, pudelko(x - 1.16, y - 0.54, z - 3.86, 0.2, 0.11, 0.4, 0.07), 0.08);
-    const u = (z + 1.12) * 0.94 + (y - 1.0) * 0.34;
-    f = wytnij(f, pudelko(x - 1.76, y - 0.98, u, 0.16, 0.2, 0.2, 0.08), 0.08);
-    // Rear: plate recess and diffuser.
-    f = wytnij(f, pudelko(x, y - 0.95, z + 4.12, 0.5, 0.16, 0.2, 0.06), 0.06);
-    f = wytnij(f, pudelko(x, y - 0.42, z + 4.1, 1.15, 0.2, 0.42, 0.08), 0.08);
-    // Lip on the edge of the boot.
-    f = lacz(f, pudelko(x, y - 1.6 + 0.05 * x * x - (-3.7 - z) * 0.32, z + 3.66 - 0.07 * x * x, 1.36, 0.045, 0.32, 0.04), 0.2);
-    return f;
+    const w = obrys(z) - 0.14 * (1 - gladko(0.25, 0.6, y)) - 0.18 * gladko(0.95, 1.6, y) * dzwon(z, 0, 1.6);
+    const blot = (0.74 * dzwon(z, 2.25, 1.15) + 0.18 * dzwon(z, 3.5, 0.7)) * gladko(0.62, 1.12, x) + 0.42 * dzwon(z, -2.35, 1.35) * gladko(0.7, 1.2, x) + 0.1 * gladko(0.4, -0.8, z) * gladko(0.9, 1.3, x);
+    let f = przetnij((x - w) * 0.95, (y - deck(z) - blot) * 0.78, 0.3);
+    f = przetnij(f, 0.24 - y, 0.12); f = przetnij(f, Math.max(z - 3.98 + 0.13 * x * x, -3.95 - z), 0.12);
+    const t = zakres((y - 1.1) / 1.05), wk = mieszaj(1.12, 0.66, t) - 0.45 * gladko(-0.8, -3.4, z);
+    let kab = przetnij((x - wk) * 0.88, (y - dach(z) + 0.1 * x * x) * 0.78, 0.26); kab = przetnij(kab, Math.max(0.7 - y, z - 2.4, -3.7 - z), 0.1); f = lacz(f, kab, 0.12);
+    for (const [zk, r] of [[2.35, 0.7], [-2.3, 0.74]]) { const od = Math.hypot(z - zk, y - r); f = wytnij(f, Math.max(od - r - 0.08, 1.1 - x), 0.05); f = lacz(f, scianka(x, y, od, r), 0.05); }
+    f = wytnij(f, pudelko(x, y - 0.38, z - 4.0, 1.12, 0.1, 0.4, 0.05), 0.06); // front opening
+    f = wytnij(f, pudelko(x - 1.58, y - 0.92, z + 1.15, 0.2, 0.26, 0.28, 0.08), 0.08); // side intakes
+    f = wytnij(f, pudelko(x, y - 0.86, z + 4.05, 1.5, 0.17, 0.3, 0.05), 0.06);
+    f = wytnij(f, pudelko(x, y - 0.4, z + 4.1, 1.3, 0.2, 0.55, 0.05), 0.06);
+    return lacz(f, pudelko(x, y - 2.14, z + 0.35, 0.24, 0.13, 0.42, 0.1), 0.12); // roof scoop
   };
 }
 
-export const KSZTALTY = { sportowe, van, terenowka, osobowka, kompakt, autobus };
+// 02 Turbo Hauler: a low family van with a sloping nose and wide arches.
+const hauler = () => nadwozie({ przod: 2.45, tyl: -2.3, rPrzod: 0.68, rTyl: 0.68, yk: 0.7 }, {
+  maska: krzywa([[-4, 1.72], [2, 1.72], [2.9, 1.6], [3.55, 1.42], [3.98, 1.16]]), obrys: krzywa([[-4, 1.42], [-3.5, 1.64], [-2, 1.7], [2.4, 1.72], [3.3, 1.6], [3.98, 1.26]]),
+  dach: krzywa([[-3.95, 1.8], [-3.74, 2.3], [-3.5, 2.78], [-3, 2.94], [-1, 3.04], [0.3, 3.0], [1.0, 2.8], [1.9, 2.28], [2.75, 1.7], [3.2, 1.3]]),
+  pas: 1.68, prog: 0.24, przod: 3.95, tyl: -3.9, luk: 0.08, wypukla: 0.045, rog: 0.24, wys: 3.04, kabDol: 1.58, kabGora: 1.2, stromo: 0.7, rogDachu: 0.28, kabPrzod: 3.0, kabTyl: -3.84,
+  rant: 0.05, poszerz: 0.13, blistry: 0.06, zderzaki: [[3.86, 0.46, 0.2], [-3.84, 0.5, 0.22]],
+  wneki: [[0, 0.62, 4.06, 0.86, 0.17, 0.24], [1.26, 0.6, 3.95, 0.2, 0.14, 0.3], [0, 1.12, 4.05, 0.72, 0.13, 0.14]], dodatki: [[0, 2.92, -3.74, 1.06, 0.045, 0.34]],
+});
+
+// 03 Drift Wagon: a boxy estate of the eighties with bolted-on arches.
+const wagon = () => nadwozie({ przod: 2.42, tyl: -2.2, rPrzod: 0.63, rTyl: 0.63, yk: 0.65 }, {
+  maska: krzywa([[-4, 1.56], [1.2, 1.58], [3.2, 1.48], [4, 1.42]]), obrys: krzywa([[-4, 1.5], [-3.4, 1.56], [3, 1.56], [4, 1.48]]),
+  dach: krzywa([[-3.92, 1.5], [-3.6, 2.04], [-3.3, 2.44], [-3, 2.54], [-0.2, 2.6], [0.35, 2.52], [0.85, 2.14], [1.55, 1.56], [1.8, 1.2]]),
+  pas: 1.54, prog: 0.28, przod: 3.96, tyl: -3.92, luk: 0.025, wypukla: 0.015, rog: 0.12, wys: 2.6, kabDol: 1.44, kabGora: 1.16, stromo: 0.72, rogDachu: 0.14, kabPrzod: 1.7, kabTyl: -3.86,
+  rant: 0.07, poszerz: 0.2, zderzaki: [[3.92, 0.62, 0.2], [-3.88, 0.6, 0.18]], wneki: [[0, 1.16, 4.06, 1.42, 0.18, 0.13], [0, 0.5, 4.1, 0.9, 0.16, 0.3]], dodatki: [[0, 2.52, -3.42, 1.06, 0.035, 0.3]],
+});
+
+// 04 Rally Storm: a short rally hatchback with swollen arches.
+const rally = () => nadwozie({ przod: 2.15, tyl: -2.1, rPrzod: 0.63, rTyl: 0.63, yk: 0.65 }, {
+  maska: krzywa([[-3.6, 1.56], [1.2, 1.56], [2.4, 1.44], [3.1, 1.3], [3.5, 1.12]]), obrys: krzywa([[-3.6, 1.42], [-3, 1.54], [2.6, 1.54], [3.5, 1.34]]),
+  dach: krzywa([[-3.5, 1.5], [-3.2, 1.92], [-2.8, 2.42], [-2.4, 2.58], [-1.2, 2.66], [-0.1, 2.62], [0.35, 2.48], [0.95, 2.02], [1.6, 1.5], [1.9, 1.1]]),
+  pas: 1.52, prog: 0.28, przod: 3.46, tyl: -3.4, luk: 0.05, wypukla: 0.03, rog: 0.2, wys: 2.66, kabDol: 1.4, kabGora: 1.1, stromo: 0.72, rogDachu: 0.2, kabPrzod: 1.85, kabTyl: -3.32,
+  rant: 0.07, poszerz: 0.2, blistry: 0.12, zderzaki: [[3.36, 0.56, 0.26], [-3.34, 0.58, 0.24]], wneki: [[0, 0.62, 3.6, 0.86, 0.1, 0.24], [0, 1.5, 2.3, 0.62, 0.09, 0.2]],
+  dodatki: [[0, 2.68, -0.36, 0.36, 0.07, 0.24], [0, 0.28, 3.5, 1.4, 0.035, 0.2]],
+});
+
+// 05 Terra-Beast: a lifted pickup with an open bed.
+const beast = () => { const f = nadwozie({ przod: 2.5, tyl: -2.4, rPrzod: 0.86, rTyl: 0.86, yk: 1.2 }, {
+  maska: krzywa([[-4, 2.46], [-1, 2.46], [1.4, 2.5], [3.2, 2.4], [4, 2.22]]), obrys: krzywa([[-4, 1.52], [-3, 1.58], [3, 1.58], [4, 1.42]]),
+  dach: krzywa([[-1.35, 2.4], [-1.18, 3.2], [-0.95, 3.52], [0.45, 3.56], [0.8, 3.42], [1.25, 2.96], [1.8, 2.44], [2.1, 2]]),
+  pas: 2.44, prog: 1.3, przod: 3.92, tyl: -3.92, luk: 0.045, wypukla: 0.02, rog: 0.18, wys: 3.56, kabDol: 1.46, kabGora: 1.18, stromo: 0.74, rogDachu: 0.18, kabPrzod: 2.05, kabTyl: -1.3,
+  rant: 0.04, poszerz: 0.1, zderzaki: [], wneki: [[0, 1.95, 4.05, 0.98, 0.26, 0.16]], dodatki: [[0, 2.5, 2.2, 0.7, 0.05, 0.95]],
+}); return (x, y, z) => wytnij(f(x, y, z), pudelko(x, y - 2.5, z + 2.68, 1.3, 0.62, 1.14, 0.06), 0.05); };
+
+// 06 Mad Bus: an upright box with a separate bonnet, high above off-road wheels.
+const madbus = () => nadwozie({ przod: 2.7, tyl: -2.35, rPrzod: 0.92, rTyl: 0.92, yk: 1.2 }, {
+  maska: krzywa([[-4, 2.6], [2, 2.6], [2.8, 2.52], [3.6, 2.36], [4, 2.14]]), obrys: krzywa([[-4, 1.66], [-3.7, 1.72], [1.5, 1.72], [1.9, 1.52], [3.2, 1.36], [4, 1.22]]),
+  dach: krzywa([[-3.98, 3.7], [-3.84, 4.12], [-3.5, 4.36], [-1, 4.44], [1, 4.4], [1.5, 4.26], [1.72, 3.9], [1.95, 2.7], [2.1, 2]]),
+  pas: 2.56, prog: 1.22, przod: 3.92, tyl: -3.92, luk: 0.05, wypukla: 0.08, rog: 0.24, wys: 4.44, kabDol: 1.72, kabGora: 1.56, stromo: 0.74, rogDachu: 0.42, kabPrzod: 2.02, kabTyl: -3.9,
+  blotniki: true, blotnikX: 1.42, zderzaki: [], wneki: [[0, 1.86, 4.05, 0.72, 0.34, 0.16]],
+});
+
+// 07 Micro Monster: a tiny round car of the sixties sitting high on enormous wheels.
+const monster = () => { const f = nadwozie({ przod: 1.62, tyl: -1.5, rPrzod: 0.52, rTyl: 0.52, yk: 0.42 }, {
+  maska: krzywa([[-2.7, 0.9], [-2.4, 1.28], [-1.8, 1.44], [0.9, 1.46], [1.7, 1.36], [2.2, 1.14], [2.55, 0.78]]), obrys: krzywa([[-2.7, 0.86], [-2.3, 1.12], [-1.2, 1.24], [1.2, 1.24], [2.1, 1.1], [2.6, 0.8]]),
+  dach: krzywa([[-2.6, 0.9], [-2.2, 1.5], [-1.7, 2.1], [-1.1, 2.42], [-0.3, 2.52], [0.35, 2.42], [0.75, 2.12], [1.15, 1.56], [1.45, 1.1]]),
+  pas: 1.42, prog: 0.22, przod: 2.62, tyl: -2.6, luk: 0.2, wypukla: 0.12, rog: 0.42, wys: 2.52, kabDol: 1.14, kabGora: 0.86, stromo: 0.72, rogDachu: 0.4, kabPrzod: 1.4, kabTyl: -2.5,
+  rant: 0.05, poszerz: 0.1, wn: 0.62, bezScianki: true, zderzaki: [],
+}); return (x, y, z) => f(x, y - 2.0, z); };
+
+// 08 Sand Storm: only the tub, the nose and the roof panel. The rest is a frame made of tubes.
+const buggy = () => {
+  const gora = krzywa([[-1.7, 1.92], [-0.9, 2.0], [0.9, 1.92], [1.6, 1.74], [2.6, 1.42], [3.5, 1.1]]), obrys = krzywa([[-1.7, 0.86], [-0.9, 1.12], [0.9, 1.08], [1.8, 0.78], [3.5, 0.46]]), spod = krzywa([[-1.7, 0.86], [0.6, 0.72], [2.2, 0.76], [3.5, 0.88]]);
+  return (xx, y, z) => {
+    const x = Math.abs(xx); let f = przetnij((x - obrys(z) + 0.18 * Math.abs(y - 1.35)) * 0.92, Math.max((y - gora(z)) * 0.92, spod(z) - y), 0.07);
+    f = przetnij(f, Math.max(z - 3.45, -1.7 - z), 0.08); f = wytnij(f, pudelko(x, y - 2.0, z + 0.25, 0.84, 0.92, 1.05, 0.08), 0.04);
+    return Math.min(f, pudelko(x, y - 3.0 + 0.05 * x * x - 0.02 * z, z + 0.45, 0.86, 0.045, 0.78, 0.04));
+  };
+};
+export const KSZTALTY = { apex, hauler, wagon, rally, beast, madbus, monster, buggy };

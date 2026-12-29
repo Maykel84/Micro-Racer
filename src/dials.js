@@ -41,11 +41,11 @@ function sportowe() {
 }
 
 // Van: an old cream dial in chrome. The large needle shows speed, the small one revs.
-function van() {
+function van(tlo = ['#fff8e4', '#e9d7ab']) {
   const v = skala(0, 0, -130, 260, MAKS_V), o = skala(0, 47, -100, 200, 8);
   return {
     okno: '-106 -106 212 212',
-    svg: `<defs><radialGradient id="z-krem"><stop offset=".3" stop-color="#fff8e4"/><stop offset="1" stop-color="#e9d7ab"/></radialGradient></defs>${okragla(0, 0, 103, 'z-metal', 'url(#z-krem)', 11)}<circle class="pierscien" r="60"/>
+    svg: `<defs><radialGradient id="z-krem"><stop offset=".3" stop-color="${tlo[0]}"/><stop offset="1" stop-color="${tlo[1]}"/></radialGradient></defs>${okragla(0, 0, 103, 'z-metal', 'url(#z-krem)', 11)}<circle class="pierscien" r="60"/>
       ${v.luk(0, MAKS_V, 87, 'cienka')}${v.luk(95, MAKS_V, 83, 'czerwone')}${v.kreski(5, 80, 87, 'skala')}${v.kreski(20, 73, 87, 'gruba')}${v.liczby(20, 60, 'cyfra', 6)}<text class="mala" y="-25">cm/s</text>
       <circle cy="47" r="29" fill="url(#z-metal)"/><circle class="maly" cy="47" r="26"/>${o.kreski(1, 18, 23, 'cienka')}${o.luk(CZERWONE, 8, 21, 'czerwone')}<text class="drobna" y="67">obr.</text>${o.igla('obroty', 19, 1.7)}
       <rect class="okienko" x="-52" y="4" width="22" height="24" rx="3"/><text class="bieg" data-id="bieg" x="-41" y="23"></text>${v.igla('predkosc', 78, 3.4)}${szklo(0, 0, 92)}`,
@@ -54,13 +54,13 @@ function van() {
 }
 
 // Off-roader: a thick screwed frame, an amber display and rev bars.
-function terenowka() {
+function terenowka(rama = ['#7d8560', '#4b5038', '#2e3223']) {
   let slupki = ''; for (let i = 0; i < 16; i++) { const h = 13 + i * 1.7; slupki += `<rect class="slupek${i >= 14 ? ' ostatni' : ''}" x="${-80 + i * 10.1}" y="${-32 - h}" width="7.6" height="${h}" rx="1.4"/>`; }
   let opisy = '', linie = ''; for (let i = 0; i <= 8; i += 2) opisy += `<text class="drobna" x="${-79 + i * 19.8}" y="-20">${i}</text>`; for (let y = -74; y < 76; y += 3) linie += `M-88 ${y}H88`;
   const sruby = [[-94, -80], [94, -80], [-94, 80], [94, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="url(#z-metal)" stroke="#22241a"/><path class="naciecie" d="M${x - 3.6} ${y - 2.4}L${x + 3.6} ${y + 2.4}"/>`).join('');
   return {
     okno: '-108 -94 216 188',
-    svg: `<defs><linearGradient id="z-oliwka" x2=".3" y2="1"><stop offset="0" stop-color="#7d8560"/><stop offset=".4" stop-color="#4b5038"/><stop offset="1" stop-color="#2e3223"/></linearGradient><radialGradient id="z-bursztyn"><stop offset="0" stop-color="#3b2806"/><stop offset="1" stop-color="#150e03"/></radialGradient></defs>
+    svg: `<defs><linearGradient id="z-oliwka" x2=".3" y2="1"><stop offset="0" stop-color="${rama[0]}"/><stop offset=".4" stop-color="${rama[1]}"/><stop offset="1" stop-color="${rama[2]}"/></linearGradient><radialGradient id="z-bursztyn"><stop offset="0" stop-color="#3b2806"/><stop offset="1" stop-color="#150e03"/></radialGradient></defs>
       <rect x="-106" y="-92" width="212" height="184" rx="24" fill="url(#z-oliwka)" stroke="#1d2015" stroke-width="2.5"/>${sruby}<rect x="-92" y="-80" width="184" height="160" rx="13" fill="#0a0b07"/><rect x="-88" y="-76" width="176" height="152" rx="10" fill="url(#z-bursztyn)"/>${slupki}${opisy}<path class="kreska" d="M-80 -12H80"/>
       <text class="cien" x="20" y="48">888</text><text class="duza" data-id="cm" x="20" y="48"></text><text class="mala" x="24" y="66">cm/s</text><text class="drobna" x="-68" y="2">BIEG</text><text class="bieg" data-id="bieg" x="-68" y="38"></text><path class="linie" d="${linie}"/><path class="szklo" d="M-88 -66Q-88 -76 -78 -76H78Q88 -76 88 -66V-40Q0 -20 -88 -32Z"/>`,
     slupki: 16, igly: {},
@@ -86,7 +86,7 @@ function kompakt() {
   return {
     okno: '-106 -106 212 212',
     svg: `<defs><radialGradient id="z-biel"><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#dcd9cd"/></radialGradient></defs>${okragla(0, 0, 104, 'z-czern', 'url(#z-biel)', 13)}${sruby}${o.luk(5.5, CZERWONE, 80, 'zolte')}${o.luk(CZERWONE, 8, 80, 'czerwone')}${o.kreski(0.25, 79, 86, 'skala')}${o.kreski(1, 71, 86, 'gruba')}${o.liczby(1, 57, 'cyfra', 8)}
-      <text class="podpis" y="-24">KWA SPORT</text><rect class="ekran" x="-42" y="28" width="84" height="36" rx="5"/><text class="duza" data-id="cm" x="14" y="57"></text><text class="drobna jedn" x="28" y="56">cm/s</text>
+      <text class="podpis" y="-24">MM84 RALLY</text><rect class="ekran" x="-42" y="28" width="84" height="36" rx="5"/><text class="duza" data-id="cm" x="14" y="57"></text><text class="drobna jedn" x="28" y="56">cm/s</text>
       ${o.igla('obroty', 76, 3.4)}${szklo(0, 0, 91)}<rect class="pole" x="-16" y="68" width="32" height="31" rx="6"/><text class="bieg" data-id="bieg" y="92"></text>`,
     igly: { obroty: (s) => o.kat(s.obroty) },
   };
@@ -106,12 +106,16 @@ function autobus() {
     igly: { obroty: (s) => o.kat(s.obroty) }, suwak: (s) => X(s.v) - X(0),
   };
 }
-const STYLE = { sportowe, van, terenowka, osobowka, kompakt, autobus };
+// Dial of every car: [layout, its colours, additional class].
+const STYLE = {
+  apex: [sportowe], hauler: [van, ['#e9dcff', '#b9a0e6'], 'zegar-hauler'], wagon: [osobowka], rally: [kompakt], beast: [terenowka], madbus: [autobus],
+  monster: [van, ['#d8f58a', '#86cf1a'], 'zegar-monster'], buggy: [terenowka, ['#4fd0e2', '#0f8ba1', '#07424e'], 'zegar-buggy'],
+};
 
 export function utworzObrotomierz(miejsce, auto) {
   let styl, igly, teksty, slupki, suwak, stop, postep, dlugosc = 0, bieg = 0, obroty = JALOWE, v = 0;
   function zmien(nowe) {
-    styl = STYLE[nowe](); miejsce.className = `zegar-${nowe}`;
+    const [uklad, barwy, klasa = ''] = STYLE[nowe]; styl = uklad(barwy); miejsce.className = `zegar-${uklad.name} ${klasa}`;
     miejsce.innerHTML = `<svg viewBox="${styl.okno}" aria-hidden="true">${TWORZYWA}${styl.svg}</svg>`;
     igly = [...miejsce.querySelectorAll('[data-xy]')].map((el) => [el, el.dataset.xy, styl.igly[el.dataset.id]]);
     suwak = miejsce.querySelector('.suwak'); postep = miejsce.querySelector('.postep path'); if (postep) { dlugosc = postep.getTotalLength(); postep.setAttribute('stroke-dasharray', dlugosc); } stop = miejsce.querySelector('.lampka-stop');

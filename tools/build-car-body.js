@@ -1,15 +1,15 @@
 // Turns a shape from bodyShapes.js into a smooth mesh and saves assets/cars/<name>.glb.gz.
-// Run only after changing a shape: node tools/build-car-body.js sports
+// Run only after changing a shape: node tools/build-car-body.js apex-sport
 // and once more with the word "light" at the end, for the simpler mesh used on phones.
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { KSZTALTY } from './bodyShapes.js';
 
-const PLIKI = { sports: 'sportowe', van: 'van', offroader: 'terenowka', estate: 'osobowka', compact: 'kompakt', bus: 'autobus' }; // file name -> name of the shape in the code
-const plikAuta = process.argv[2] ?? 'sports', nazwa = PLIKI[plikAuta];
+const PLIKI = { 'apex-sport': 'apex', 'turbo-hauler': 'hauler', 'drift-wagon': 'wagon', 'rally-storm': 'rally', 'terra-beast': 'beast', 'mad-bus': 'madbus', 'micro-monster': 'monster', 'sand-storm': 'buggy' }; // file name -> name of the shape in the code
+const plikAuta = process.argv[2] ?? 'apex-sport', nazwa = PLIKI[plikAuta];
 const f = KSZTALTY[nazwa]();
-const lekka = process.argv[3] === 'light', krok = lekka ? 0.1 : nazwa === 'sportowe' ? 0.04 : 0.055; // rival cars are seen from afar, so they have a coarser mesh
-const start = [-2.3, 0.05, -4.4], ile = [4.6, nazwa === 'sportowe' ? 2.72 : nazwa === 'autobus' ? 4.6 : 3.9, 8.84].map((d) => Math.round(d / krok));
+const lekka = process.argv[3] === 'light', krok = lekka ? 0.1 : 0.05; // rival cars are seen from afar, so they have a coarser mesh
+const start = [-2.3, 0.05, -4.4], ile = [4.6, ['madbus', 'monster'].includes(nazwa) ? 4.6 : nazwa === 'apex' ? 2.6 : 3.8, 8.84].map((d) => Math.round(d / krok));
 const [nx, ny, nz] = ile;
 const id = (i, j, k) => i + nx * (j + ny * k);
 const pole = new Float32Array(nx * ny * nz);

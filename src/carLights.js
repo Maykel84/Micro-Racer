@@ -39,40 +39,18 @@ function warsztat(auto, bryla, strona, mat) {
 }
 
 // Light signature of every car. p = front, t = rear, L = front glow, S = rear glow (brighter when braking).
+const P = (barwa, halo, z, rysuj) => ({ barwa, halo, z, rysuj });
 const PODPIS = {
-  // Sports car: cold, slanted LED blades in the headlights, four round rings at the rear with a thin strip between them.
-  sportowe: { barwa: '#bfe0ff', halo: [[1.12, 0.98, 1.5]], z: 3.75, rysuj(p, t, L, S, mat, s) {
-    p.pas([[s * 0.86, 0.9], [s * 1.16, 0.95], [s * 1.36, 1.06]], L, 0.036); p.pas([[s * 0.98, 1.03], [s * 1.2, 1.09]], L, 0.022); p.pudelko(s * 1.18, 0.56, 0.3, 0.035, L, { r: 0.015 });
-    for (const x of [0.8, 1.14]) t.okragly(s * x, 1.27, 0.13, { ramka: mat.ciemny, pierscien: S, srodek: S, nad: 0.03 }); if (s > 0) t.pas([[-0.6, 1.27], [0, 1.28], [0.6, 1.27]], S, 0.018);
-  } },
-  // Van: large round eyes with an LED ring on both sides of the V, upright oval lenses in chrome at the rear.
-  van: { barwa: '#fff3dc', halo: [[1.1, 1.12, 1.6]], z: 3.95, rysuj(p, t, L, S, mat, s) {
-    p.okragly(s * 1.1, 1.12, 0.27, { pierscien: L, srodek: L, nad: 0.03 }); p.pudelko(s * 1.1, 0.75, 0.2, 0.07, mat.pomarancz);
-    t.pas([[s * 1.24, 0.98], [s * 1.24, 1.42]], mat.chrom, 0.105, 0); t.pas([[s * 1.24, 1.14], [s * 1.24, 1.42]], S, 0.08, 0.06); t.pas([[s * 1.24, 0.97], [s * 1.24, 1.03]], mat.pomarancz, 0.08, 0.06);
-  } },
-  // Off-roader: warm round lamps with a cross, orange corners, three thick segments stacked at the rear.
-  terenowka: { barwa: '#ffe9bf', halo: [[1.1, 1.44, 1.6], [0.7, 0.86, 0.8]], z: 3.8, rysuj(p, t, L, S, mat, s) {
-    p.okragly(s * 1.1, 1.44, 0.23, { ramka: mat.ciemny, pierscien: L, srodek: L }); for (const k of [0.785, -0.785]) p.pudelko(s * 1.1, 1.44, 0.4, 0.022, mat.ciemny, { nad: 0.14, r: 0.01, kat: k }); // a cross as on rally lamp covers
-    p.okragly(s * 0.7, 0.86, 0.11, { srodek: L }); p.pudelko(s * 1.02, 1.12, 0.34, 0.07, mat.pomarancz);
-    for (const [i, m] of [S, mat.pomarancz, S].entries()) t.pudelko(s * 1.31, 1.24 + i * 0.21, 0.2, 0.17, m, { grub: 0.07, nad: 0.06 });
-  } },
-  // Estate: a narrow blade of light with separate segments, slim rear lamps with a double strip joined across the tailgate.
-  osobowka: { barwa: '#dcebff', halo: [[1.22, 1.06, 1.4]], z: 3.85, rysuj(p, t, L, S, mat, s) {
-    p.pas([[s * 0.95, 1.1], [s * 1.25, 1.125], [s * 1.52, 1.15]], L, 0.02); for (let i = 0; i < 5; i++) p.pudelko(s * (1.0 + i * 0.11), 1.045 + i * 0.006, 0.07, 0.045, L, { r: 0.012 });
-    t.pas([[s * 0.86, 1.29], [s * 1.2, 1.29], [s * 1.58, 1.29]], S, 0.026); t.pas([[s * 1.02, 1.17], [s * 1.3, 1.17], [s * 1.58, 1.17]], S, 0.026); for (let i = 0; i < 4; i++) t.pudelko(s * (1.1 + i * 0.13), 1.23, 0.02, 0.09, S, { r: 0.008 });
-    if (s > 0) { t.pas([[-0.86, 1.29], [0, 1.3], [0.86, 1.29]], S, 0.012); t.pudelko(0, 2.17, 0.7, 0.035, S, { r: 0.015 }); }
-  } },
-  // Compact: square lamps from the old days and four yellow rally lights (on a bar), ribbed lenses at the rear.
-  kompakt: { barwa: '#ffd873', halo: [[0.92, 0.93, 1.1], [0.23, 0.9, 1.05], [0.66, 0.9, 1.05]], z: 3.35, rysuj(p, t, L, S, mat, s) {
-    p.pudelko(s * 0.92, 0.93, 0.38, 0.2, L); for (const y of [0.88, 0.93, 0.98]) p.pudelko(s * 0.92, y, 0.38, 0.008, mat.chrom, { nad: 0.05, r: 0.003 }); p.pudelko(s * 1.2, 0.93, 0.11, 0.2, mat.pomarancz);
-    t.pudelko(s * 0.98, 1.08, 0.26, 0.28, S, { grub: 0.06 }); t.pudelko(s * 1.21, 1.08, 0.13, 0.28, mat.pomarancz, { grub: 0.06 }); for (const y of [0.98, 1.03, 1.08, 1.13, 1.18]) t.pudelko(s * 1.04, y, 0.44, 0.01, mat.ciemny, { nad: 0.055, r: 0.004 });
-  } },
-  // Bus: round lamps in chrome bezels, warning lights above the windows, double red discs at the rear.
-  autobus: { barwa: '#ffe6b4', halo: [[0.92, 1.68, 1.8]], z: 4.1, rysuj(p, t, L, S, mat, s) {
-    p.okragly(s * 0.92, 1.68, 0.21, { pierscien: L, srodek: L }); p.pudelko(s * 0.92, 1.34, 0.3, 0.1, mat.pomarancz); for (const [x, m] of [[1.02, mat.czerwone], [1.3, mat.pomarancz]]) p.okragly(s * x, 3.78, 0.12, { ramka: mat.ciemny, srodek: m });
-    t.okragly(s * 1.36, 2.16, 0.17, { ramka: mat.ciemny, pierscien: S, srodek: S }); t.okragly(s * 0.94, 2.16, 0.17, { ramka: mat.ciemny, srodek: mat.pomarancz }); t.okragly(s * 1.36, 1.7, 0.11, { srodek: S }); for (const [x, m] of [[1.0, S], [1.27, mat.pomarancz]]) t.okragly(s * x, 3.72, 0.12, { ramka: mat.ciemny, srodek: m });
-  } },
+  apex: P('#dcebff', [[1.5, 0.86, 1.2]], 3.9, (p, t, L, S, mat, s) => { p.pas([[s * 1.12, 0.6], [s * 1.36, 0.72], [s * 1.66, 1.08]], L, 0.034, 0.03); p.pas([[s * 1.12, 0.6], [s * 1.3, 0.52], [s * 1.6, 0.5]], L, 0.028, 0.03); t.pas([[s * 1.0, 1.1], [s * 1.68, 1.16]], S, 0.032, 0.05); t.pas([[s * 1.68, 1.16], [s * 1.68, 0.86]], S, 0.028, 0.05); }),
+  hauler: P('#e6f0ff', [[1.24, 1.2, 1.2]], 3.9, (p, t, L, S, mat, s) => { p.pas([[s * 1.0, 1.08], [s * 1.2, 1.12], [s * 1.42, 1.3]], L, 0.035); p.okragly(s * 1.2, 1.24, 0.1, { srodek: L, nad: 0.03 }); p.okragly(s * 1.02, 1.2, 0.08, { srodek: L, nad: 0.03 }); t.pas([[s * 0.2, 1.52], [s * 0.9, 1.52], [s * 1.36, 1.54]], S, 0.05, 0.02); t.pas([[s * 0.9, 1.42], [s * 1.36, 1.42]], S, 0.03, 0.03); t.pudelko(s * 1.1, 1.3, 0.3, 0.06, mat.pomarancz); }),
+  wagon: P('#fff0cf', [[1.14, 1.16, 1.3], [0.76, 1.16, 1.1]], 4, (p, t, L, S, mat, s) => { for (const x of [0.76, 1.16]) p.okragly(s * x, 1.16, 0.165, { srodek: L, pierscien: L, nad: 0.05 }); p.pudelko(s * 1.44, 1.16, 0.12, 0.3, mat.pomarancz, { nad: 0.05 }); p.pudelko(s * 1.24, 0.72, 0.3, 0.09, mat.pomarancz); t.pudelko(s * 1.24, 1.2, 0.36, 0.2, S, { grub: 0.07 }); t.pudelko(s * 1.24, 1.0, 0.36, 0.12, mat.pomarancz, { grub: 0.07 }); t.pudelko(s * 1.24, 0.88, 0.36, 0.08, mat.biel, { grub: 0.07 }); }),
+  rally: P('#ffe7a6', [[0.72, 1.32, 1.0], [0.24, 1.32, 1.0], [1.24, 0.62, 0.9]], 3.5, (p, t, L, S, mat, s) => { p.pudelko(s * 1.02, 1.08, 0.36, 0.2, L, { grub: 0.07 }); p.pudelko(s * 1.27, 1.08, 0.1, 0.2, mat.pomarancz, { grub: 0.07, nad: 0.06 }); t.pudelko(s * 1.18, 1.16, 0.28, 0.32, S, { grub: 0.07 }); t.pudelko(s * 1.18, 0.96, 0.28, 0.08, mat.pomarancz, { grub: 0.07 }); }),
+  beast: P('#fff1d6', [[1.24, 1.94, 1.3]], 4, (p, t, L, S, mat, s) => { p.pas([[s * 1.08, 2.12], [s * 1.4, 2.12], [s * 1.4, 1.78], [s * 1.08, 1.78]], L, 0.04, 0.03); p.pudelko(s * 1.22, 1.95, 0.24, 0.14, L, { nad: 0.04 }); t.pudelko(s * 1.32, 2.04, 0.24, 0.6, S, { grub: 0.07, nad: 0.05 }); t.pudelko(s * 1.32, 1.9, 0.14, 0.12, mat.biel, { grub: 0.06, nad: 0.07 }); }),
+  madbus: P('#ffe6b4', [[1.0, 1.86, 1.2]], 4.1, (p, t, L, S, mat, s) => { p.okragly(s * 0.98, 1.92, 0.19, { srodek: L, pierscien: L }); p.pudelko(s * 1.0, 1.62, 0.26, 0.1, mat.pomarancz); for (const [x, m] of [[0.94, mat.pomarancz], [1.22, mat.czerwone]]) p.okragly(s * x, 4.07, 0.12, { ramka: mat.ciemny, srodek: m }); t.okragly(s * 1.3, 2.52, 0.15, { srodek: S, pierscien: S, ramka: mat.ciemny }); t.okragly(s * 0.92, 2.52, 0.15, { srodek: mat.pomarancz, ramka: mat.ciemny }); t.okragly(s * 1.1, 2.12, 0.1, { srodek: S, ramka: mat.ciemny }); for (const [x, m] of [[0.94, mat.pomarancz], [1.22, S]]) t.okragly(s * x, 4.08, 0.12, { ramka: mat.ciemny, srodek: m }); }),
+  monster: P('#fff0cf', [[0.82, 2.96, 1.2]], 2.6, (p, t, L, S, mat, s) => { p.okragly(s * 0.8, 2.94, 0.2, { srodek: L, pierscien: L }); p.okragly(s * 0.72, 2.6, 0.065, { srodek: mat.pomarancz }); t.pas([[s * 0.8, 2.66], [s * 0.8, 2.96]], S, 0.09, 0.02); }),
+  buggy: P('#fff0cf', [[0.34, 1.12, 0.9]], 3.8, () => {}),
 };
+
 
 // Adds the lamps to a car. Returns a function that brightens the rear lights according to braking (0-1).
 export function zapalSwiatla(auto, bryla, typ, mat) {

@@ -3,8 +3,8 @@ export const ANGIELSKI = {
   // title page
   'Zawody': 'Championship', 'Pięć plansz w losowej kolejności': 'Five tracks in random order', 'Szybki wyścig': 'Quick race', 'Jedna plansza, 3 okrążenia': 'One track, 3 laps', 'Z graczami': 'Multiplayer', 'Wkrótce': 'Coming soon',
   'Twoje imię': 'Your name', 'Ty': 'You', 'Autko': 'Car', 'Kolor': 'Colour', 'Poziom': 'Level', 'Plansza': 'Track', 'Tryb gry': 'Game mode', 'Losowa': 'Random',
-  'Sportowe': 'Sports car', 'Van': 'Van', 'Terenówka': 'Off-roader', 'Kombi': 'Estate', 'Kompakt': 'Compact', 'Autobus': 'School bus', 'KACZA SZKOŁA': 'DUCK SCHOOL', 'STOP': 'STOP', 'KWA SPORT': 'QUACK SPORT',
-  'Czerwony': 'Red', 'Pomarańczowy': 'Orange', 'Żółty': 'Yellow', 'Zielony': 'Green', 'Turkusowy': 'Teal', 'Niebieski': 'Blue', 'Fioletowy': 'Purple',
+  'Apex Sport': 'Apex Sport', 'Turbo Hauler': 'Turbo Hauler', 'Drift Wagon': 'Drift Wagon', 'Rally Storm': 'Rally Storm', 'Terra-Beast 4x4': 'Terra-Beast 4x4', 'Mad Bus': 'Mad Bus', 'Micro Monster': 'Micro Monster', 'Sand Storm': 'Sand Storm', 'STOP': 'STOP', 
+  'Czerwony': 'Red', 'Pomarańczowy': 'Orange', 'Żółty': 'Yellow', 'Zielony': 'Green', 'Turkusowy': 'Turquoise', 'Biały': 'White', 'Limonkowy': 'Lime', 'Niebieski': 'Blue', 'Fioletowy': 'Purple',
   'Łatwy': 'Easy', 'Normalny': 'Normal', 'Trudny': 'Hard', 'Rywale jadą wolniej, często się mylą i czekają': 'Slower rivals that make mistakes and wait', 'Rywale gonią, gdy są z tyłu': 'Rivals speed up when they are behind', 'Wyprzedzony rywal walczy o pozycję i spycha': 'An overtaken rival fights back and shoves',
   'Kuchnia': 'Kitchen', 'Łazienka': 'Bathroom', 'Salon': 'Living room', 'Siłownia': 'Gym', 'Pokój zabaw': 'Playroom', 'Rozgrzewka': 'Warm-up',
   'Zacznij zawody': 'Start championship', 'Jedź!': 'Race!',
@@ -19,7 +19,7 @@ export const ANGIELSKI = {
   'Poprzednio gra się zatrzymała': 'The game stopped last time', 'Zrób zrzut ekranu i wyślij go nam. Tym razem grafika jest lżejsza.': 'Take a screenshot and send it to us. The graphics are lighter this time.',
   'Skręt: łagodny': 'Steering: gentle', 'Skręt: średni': 'Steering: medium', 'Skręt: mocny': 'Steering: strong',
   // race and results
-  '{0}. miejsce, okrążenie {1}/{2}': 'Position {0}, lap {1}/{2}', 'Okrążenie {0}': 'Lap {0}', 'Jedź do linii startu': 'Drive to the start line', 'Punkty {0}/{1}': 'Gates {0}/{1}', 'Najlepsze {0}': 'Best {0}', 'Okr.': 'Lap', 'Ostatnie': 'Last', 'Strata': 'Gap', 'lider': 'leader', 'START!': 'GO!',
+  '{0}. miejsce, okrążenie {1}/{2}': 'Position {0}, lap {1}/{2}', 'Okrążenie {0}': 'Lap {0}', 'Jedź do linii startu': 'Drive to the start line', 'Punkty {0}/{1}': 'Gates {0}/{1}', 'Najlepsze {0}': 'Best {0}', 'Okr.': 'Lap', 'Kierowca': 'Driver', 'Ostatnie': 'Last', 'Strata': 'Gap', 'lider': 'leader', 'START!': 'GO!',
   'Czas': 'Time', 'Najlepsze okr.': 'Best lap', 'jeszcze jedzie': 'still racing', 'Klasyfikacja wyścigu': 'Race standings', 'Klasyfikacja ogólna': 'Overall standings', 'Razem': 'Total', 'Ten wyścig': 'This race', 'Wyścig {0} z {1}: {2}': 'Race {0} of {1}: {2}',
   'Wygrywasz wyścig!': 'You win the race!', 'Meta! {0}. miejsce': 'Finished in position {0}', 'Wygrywasz zawody!': 'You win the championship!', 'Koniec zawodów! {0}. miejsce': 'Championship over! Position {0}', 'Jeszcze raz': 'Race again', 'Następny tor': 'Next track', 'Następny wyścig': 'Next race', 'Nowe zawody': 'New championship',
   'Punkt {0} z {1}': 'Gate {0} of {1}', 'Okrążenie {0}: {1}': 'Lap {0}: {1}', 'Okrążenie {0}: {1}, najlepsze!': 'Lap {0}: {1}, your best!', 'Zły kierunek! Zawróć ↩': 'Wrong way! Turn around ↩', 'Bramka po prawej →': 'Gate on the right →', '← Bramka po lewej': '← Gate on the left',

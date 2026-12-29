@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { zbudujKuchnie } from './kitchen.js';
 import { nowySwiat, krokSwiata, klasyfikacja, CZAS_STOPIENIA } from './world.js';
 import { BRAMKI, TOR, TORY, ustawTor, ustawOkrazenia, podpora, dnoPod } from './track.js';
-import { SKLAD, POZIOMY } from './rivals.js';
+import { SKLAD, POZIOMY, rozdajImiona } from './rivals.js';
 import { JAZDA } from './vehicle.js';
 import { zbudujRekwizyty } from './props.js';
 import { utworzDzwiek } from './sound.js';
@@ -18,7 +18,7 @@ import { utworzEfekty } from './effects.js';
 import { utworzPylki } from './dust.js';
 import { swiatlo } from './bakedLight.js';
 import { utworzSterowanie, CZULOSCI, ekranDotykowy, wPionie, telefon } from './controls.js';
-import { zbudujAutko, LAKIERY } from './cars.js';
+import { zbudujAutko, LAKIERY, AUTA } from './cars.js';
 import { utworzBrud } from './screenSplashes.js';
 import { utworzKamere } from './camera.js';
 import { T, przetlumaczStrone, tlumaczPlotna, nieprzetlumaczone } from './language.js';
@@ -34,7 +34,7 @@ const plotno = $('gra'), ladowanie = utworzLadowanie($);
 // The player's choices are remembered in the browser. A preview without storage still works, it just remembers nothing.
 const pamiec = { daj(co) { try { return localStorage.getItem(co); } catch { return null; } }, zapisz(co, ile) { try { localStorage.setItem(co, ile); } catch { /* preview without storage */ } } };
 // On a small screen there is less time to react, so the whole game, rivals included, runs a little slower.
-const MALY = telefon(), TEMPO = 0.85, NAJMNIEJ = LEKKO ? 1.25 : 1; // NAJMNIEJ: the lowest sharpness (pixels per screen point)
+const MALY = telefon(), TEMPO = 0.8925, NAJMNIEJ = LEKKO ? 1.25 : 1; // NAJMNIEJ: the lowest sharpness (pixels per screen point)
 const PLANSZE = Object.keys(TORY).filter((n) => TORY[n].okrazenia); // race tracks, without the warm-up
 const nazwaToru = () => Object.keys(TORY).find((n) => TORY[n] === TOR);
 
@@ -58,9 +58,10 @@ async function start() {
   let zgubiony = false;
   await ladowanie.etap('Wjeżdżamy do pokoju…', 0.05, 0.7);
   // Only the player's car is needed at first. The others load in the background, while the player is choosing.
-  const modele = SKLAD.map((opis, i) => ({ opis, auto: null, cien: null, kolejka: i, barwa: opis.kolor })); // the player first, then the rivals
+  const modele = SKLAD.map((opis, i) => ({ opis, nr: i, auto: null, cien: null, kolejka: i, barwa: opis.kolor })); // the player first, then the rivals
+  const imieRywala = rozdajImiona(SKLAD.length), kierowca = (m) => (m === modele[0] ? wybor.imie : imieRywala(m.nr, wybor.imie));
   let autko;
-  const zaladuj = (m) => m.wczytywany ??= zbudujAutko(m.barwa, m.opis.auto).then((auto) => { odchudz(auto); m.auto = auto; m.malowany = `${m.barwa} `; auto.visible = false; }); // the model appears in the scene once its shadow is ready
+  const zaladuj = (m) => { const imie = kierowca(m), wzor = `${m.barwa} ${imie}`; return m.wczytywany ??= zbudujAutko(m.barwa, m.opis.auto, imie).then((auto) => { odchudz(auto); m.auto = auto; m.malowany = wzor; auto.visible = false; }); }; // the model appears in the scene once its shadow is ready
   const kolejnosc = () => { modele.sort((a, b) => (b.opis.auto === wybor.auto) - (a.opis.auto === wybor.auto) || a.kolejka - b.kolejka); autko = modele[0].auto; };
   const losujRywali = () => { for (const m of modele) m.kolejka = Math.random(); kolejnosc(); }; // three rivals from the whole garage
   kolejnosc(); rozdajBarwy();
@@ -71,7 +72,7 @@ async function start() {
     for (const m of modele) if (!m.barwa) { m.barwa = LAKIERY.find((l) => !zajete.has(l.kolor) && !SKLAD.some((r) => r.kolor === l.kolor))?.kolor ?? LAKIERY.find((l) => !zajete.has(l.kolor)).kolor; zajete.add(m.barwa); }
   }
   const [kuchnia] = await Promise.all([zbudujKuchnie(scena, renderer), ...(naTest ? modele : [modele[0]]).map(zaladuj)]);
-  const wstaw = (m) => { if (m.auto && !m.cien) { m.cien = kuchnia.cien(0, 0, 5.6, m.opis.auto === 'kompakt' ? 8 : 10.4); m.cien.visible = false; scena.add(m.auto, m.cien); } };
+  const wstaw = (m) => { if (m.auto && !m.cien) { m.cien = kuchnia.cien(0, 0, 5.6, AUTA[m.opis.auto].cien); m.cien.visible = false; scena.add(m.auto, m.cien); } };
   modele.forEach(wstaw); kolejnosc();
 
   // A track is one group: furniture, objects, obstacles and litter. Changing the track replaces all of it.
@@ -98,7 +99,7 @@ async function start() {
   // World state. "dawne" is the previous physics step of every car, used to smooth the movement.
   // On the title page only the player's car is shown, the rivals appear at the start.
   let tytul = null; const naTytule = () => !!tytul?.widac;
-  const nowy = () => { const s = nowySwiat({ wyscig: !!TOR.okrazenia && !naTytule(), poziom: POZIOMY[wybor.poziom], rywale: modele.slice(1, 4).map((m) => ({ ...m.opis, kolor: m.barwa })) }); s.imie = wybor.imie || T('Ty'); return s; }, zawodnicy = () => [swiat, ...swiat.rywale], zapamietaj = () => zawodnicy().map((z) => ({ ...z.p }));
+  const nowy = () => { const s = nowySwiat({ wyscig: !!TOR.okrazenia && !naTytule(), poziom: POZIOMY[wybor.poziom], rywale: modele.slice(1, 4).map((m) => ({ ...m.opis, imie: kierowca(m), kolor: m.barwa })) }); s.imie = wybor.imie || T('Ty'); return s; }, zawodnicy = () => [swiat, ...swiat.rywale], zapamietaj = () => zawodnicy().map((z) => ({ ...z.p }));
   let swiat = nowy(), dawne = zapamietaj(), czeka = true; // the first race waits for a key
   const zamknijMenu = () => { if (menuOtwarte()) przestawMenu(false); };
   const odNowa = () => { swiat = nowy(); komunikatDo = 0; czeka = false; $('wyniki').hidden = true; brud.wyczysc(); platki.odNowa(); dawne = zapamietaj(); ustawAuta(1, 0); rekwizyty.ustaw(swiat); kam.zaAutkiem(); };
@@ -184,14 +185,14 @@ async function start() {
 
   // Table in the bottom left corner, and a results window after the finish. Both read the same standings.
   const kolorAuta = (z) => z.kolor ?? wybor.kolor, wiersz = (znacznik, klasa, pola) => `<${znacznik} class="${klasa}">${pola.join('')}</${znacznik}>`;
-  const czysty = (t) => String(t).replace(/[&<>"]/g, (z) => `&#${z.charCodeAt(0)};`), nazwij = (z) => czysty(z === swiat ? z.imie : T(z.imie)), kropka = (z) => `<i style="background:${kolorAuta(z)}"></i>`; // the player types the name
+  const czysty = (t) => String(t).replace(/[&<>"]/g, (z) => `&#${z.charCodeAt(0)};`), nazwij = (z) => czysty(z.imie), kropka = (z) => `<i style="background:${kolorAuta(z)}"></i>`; // the player types the name
   let ostatniaTabela = '', wczytuje = -1;
   function pokazKlasyfikacje(s, lista) {
     $('klasyfikacja').hidden = !s.wyscig || !!s.meta; $('wyniki').hidden = !s.meta;
     if (!s.wyscig) return;
     if (s.meta) { if (zawody && wczytuje !== nrWyscigu) { wczytuje = nrWyscigu; const n = zawody.kolejnosc[nrWyscigu + 1]; if (n) kuchnia.przygotuj(TORY[n]).catch(() => {}); } pokazWyniki(lista); return; } // the next track loads while the results are on the screen
     const okr = TOR.okrazenia, pole = (t) => `<span>${t}</span>`;
-    const html = wiersz('li', 'opis', ['', '', T('Autko'), T('Okr.'), T('Ostatnie'), T('Strata')].map(pole)) + lista.map(({ z, miejsce, gracz, strata }) => wiersz('li', gracz ? 'gracz' : '', [
+    const html = wiersz('li', 'opis', ['', '', T('Kierowca'), T('Okr.'), T('Ostatnie'), T('Strata')].map(pole)) + lista.map(({ z, miejsce, gracz, strata }) => wiersz('li', gracz ? 'gracz' : '', [
       pole(miejsce), kropka(z), pole(nazwij(z)), pole(`${Math.min(okr, Math.max(1, z.okrazenie))}/${okr}`), pole(z.ostatni ? zapisCzasu(z.ostatni) : '–'),
       pole(z.meta ? zapisCzasu(z.meta) : miejsce === 1 ? T('lider') : strata ? zapisStraty(strata) : '–')])).join('');
     if (html !== ostatniaTabela) $('klasyfikacja').innerHTML = ostatniaTabela = html;
@@ -202,7 +203,7 @@ async function start() {
     const m = lista.find((x) => x.gracz).miejsce, zapisany = zawody && zawody.numer > nrWyscigu, ogolna = zawody?.ogolna(zapisany ? null : wynikWyscigu(lista)) ?? [], ostatni = zawody && nrWyscigu + 1 >= zawody.kolejnosc.length;
     const zawodnik = (kto) => (kto === 'gracz' ? swiat : swiat.rywale.find((r) => r.auto === kto)), ja = ogolna.find((x) => x.kto === 'gracz');
     const html = lista.map(({ z, miejsce, gracz }) => wiersz('tr', gracz ? 'gracz' : '', [`<td>${miejsce}.</td>`, `<td>${kropka(z)}${nazwij(z)}</td>`, `<td>${z.meta ? zapisCzasu(z.meta) : T('jeszcze jedzie')}</td>`, `<td>${z.najlepszy ? zapisCzasu(z.najlepszy) : ''}</td>`])).join('');
-    const plansze = zawody?.kolejnosc.slice(0, nrWyscigu + 1) ?? [], glowka = ostatni ? wiersz('tr', '', ['<th></th>', `<th>${T('Autko')}</th>`, ...plansze.map((n) => `<th>${T(TORY[n].nazwa)}</th>`), `<th>${T('Razem')}</th>`]) : wiersz('tr', '', ['<th></th>', `<th>${T('Autko')}</th>`, `<th>${T('Ten wyścig')}</th>`, `<th>${T('Razem')}</th>`]);
+    const plansze = zawody?.kolejnosc.slice(0, nrWyscigu + 1) ?? [], glowka = ostatni ? wiersz('tr', '', ['<th></th>', `<th>${T('Kierowca')}</th>`, ...plansze.map((n) => `<th>${T(TORY[n].nazwa)}</th>`), `<th>${T('Razem')}</th>`]) : wiersz('tr', '', ['<th></th>', `<th>${T('Kierowca')}</th>`, `<th>${T('Ten wyścig')}</th>`, `<th>${T('Razem')}</th>`]);
     const tabela = ogolna.map((x) => { const z = zawodnik(x.kto); return wiersz('tr', x.kto === 'gracz' ? 'gracz' : '', [`<td>${x.pozycja}.</td>`, `<td>${kropka(z)}${nazwij(z)}</td>`, ...(ostatni ? x.miejsca.map((q) => `<td>${q}.</td>`) : [`<td>+${x.ostatnio}</td>`]), `<td><b>${x.punkty}</b></td>`]); }).join('');
     const calosc = html + glowka + tabela; if (calosc === ostatniaTabela) return;
     ostatniaTabela = calosc; $('wyniki-lista').innerHTML = html; $('ogolna').hidden = !zawody; $('ogolna-naglowek').innerHTML = glowka; $('ogolna-lista').innerHTML = tabela; $('wyniki').classList.toggle('final', !!ostatni);
@@ -327,7 +328,7 @@ async function start() {
   // Paints the cars that have changed colour or owner since the last time.
   function pomaluj() {
     rozdajBarwy();
-    for (const m of modele) { const imie = m === modele[0] ? wybor.imie : '', wzor = `${m.barwa} ${imie}`; if (m.auto && m.malowany !== wzor) { m.malowany = wzor; m.auto.userData.przemaluj(m.barwa, imie); } }
+    for (const m of modele) { const imie = kierowca(m), wzor = `${m.barwa} ${imie}`; if (m.auto && m.malowany !== wzor) { m.malowany = wzor; m.auto.userData.przemaluj(m.barwa, imie); } }
   }
   // The graphics card gets everything before the start: shaders, textures and shapes, also those that appear later (splashes, sparks, fallen vases).
   // Without this the first metres of a race would stutter.
@@ -460,7 +461,7 @@ async function start() {
   });
   let obrot = 0, tablicaZa;
   function kameraTytulowa(dt) {
-    obrot += dt; const { x, y, z } = autko.position, a = swiat.p.kat + 0.62 + 0.5 * Math.sin(obrot * 0.22), { w, h } = okno, ramka = $('t-podglad').getBoundingClientRect(), wys = { autobus: 4.6, van: 3.6, terenowka: 3.7 }[wybor.auto] ?? 2.7;
+    obrot += dt; const { x, y, z } = autko.position, a = swiat.p.kat + 0.62 + 0.5 * Math.sin(obrot * 0.22), { w, h } = okno, ramka = $('t-podglad').getBoundingClientRect(), wys = AUTA[wybor.auto].podglad;
     if (kamera.fov !== 42) kamera.fov = 42;
     const naCm = h / (2 * Math.tan(0.3665)), d = THREE.MathUtils.clamp(Math.max(naCm * 8.2 / Math.max(120, ramka.width), naCm * (wys + 1.1) / Math.max(90, ramka.height)) + 2, 8, 26); // the whole car fits in the free place between the switches
     kamera.position.set(x + Math.sin(a) * d, y + d * (0.3 + 0.05 * Math.sin(obrot * 0.31)), z + Math.cos(a) * d); kamera.lookAt(x, y + wys * 0.45, z);
