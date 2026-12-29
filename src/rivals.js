@@ -16,12 +16,12 @@ export const POZIOMY = {
 };
 // All cars in the game. The player picks one and the others drive as rivals.
 export const SKLAD = [
-  { imie: 'Sportowe', auto: 'sportowe', kolor: '#c4120c' },
-  { imie: 'Van', auto: 'van', kolor: '#00939c' },
-  { imie: 'Terenówka', auto: 'terenowka', kolor: '#f2b705' },
-  { imie: 'Kombi', auto: 'osobowka', kolor: '#0b4fd0' },
-  { imie: 'Kompakt', auto: 'kompakt', kolor: '#1f9a3d' },
-  { imie: 'Autobus', auto: 'autobus', kolor: '#f06a00' },
+  { imie: 'Sportowe', auto: 'sportowe', kolor: '#a5090f' },
+  { imie: 'Van', auto: 'van', kolor: '#00717c' },
+  { imie: 'Terenówka', auto: 'terenowka', kolor: '#e9a100' },
+  { imie: 'Kombi', auto: 'osobowka', kolor: '#0a2f9c' },
+  { imie: 'Kompakt', auto: 'kompakt', kolor: '#07542f' },
+  { imie: 'Autobus', auto: 'autobus', kolor: '#d64408' },
 ];
 const BLEDY = ['gapiSie', 'zaSzybko', 'wLewo', 'wPrawo', 'zwalnia'];
 
