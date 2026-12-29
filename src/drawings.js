@@ -1,10 +1,11 @@
 // Shared helpers of the living room: drawing on a canvas, a duck, postcards, rounded blocks and paints.
 import * as THREE from './three.js';
+import { PLOTNO } from './device.js';
 import { ksztalt, prostokat, std } from './kitchenFurniture.js';
 
 export const v = (x, y, z) => new THREE.Vector3(x, y, z), v2 = (x, y) => new THREE.Vector2(x, y);
 export const szum = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-export const plotno = (szer, wys, rysuj) => { const c = Object.assign(document.createElement('canvas'), { width: szer, height: wys }), x = c.getContext('2d'); rysuj(x, szer, wys); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
+export const plotno = (szer, wys, rysuj) => { const c = Object.assign(document.createElement('canvas'), { width: szer * PLOTNO, height: wys * PLOTNO }), x = c.getContext('2d'); x.scale(PLOTNO, PLOTNO); rysuj(x, szer, wys); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
 export const kostka = (a, h, b, r = 1) => { const s = ksztalt(prostokat(-a / 2, a / 2, -b / 2, b / 2), r); return new THREE.ExtrudeGeometry(s, { depth: h - r, bevelEnabled: true, bevelThickness: r / 2, bevelSize: r / 2, bevelOffset: -r / 2, bevelSegments: 4, curveSegments: 6 }).rotateX(Math.PI / 2).translate(0, h - r / 2, 0); };
 const maty = {};
 export const lakierMat = (k) => (maty[k] ??= std(k, 0.62)), KARTKI = () => (maty.kartki ??= std('#efe4c9', 0.95));

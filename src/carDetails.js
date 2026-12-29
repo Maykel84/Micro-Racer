@@ -1,10 +1,11 @@
 // Small parts that turn a toy into a real car: wipers, handles, hooks, aerials, intakes and guards. Each type has its own set.
 import * as THREE from './three.js';
+import { trafWBryle } from './bodyRays.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function narzedzia(auto, bryla) {
-  const r = new THREE.Raycaster(), o = new THREE.Vector3(), k = new THREE.Vector3();
-  const trafienie = (ox, oy, oz, kx, ky, kz) => { const t = r.intersectObject((r.set(o.set(ox, oy, oz), k.set(kx, ky, kz)), bryla))[0]; return t ? [t.point, t.face.normal] : [new THREE.Vector3(ox + kx * 5, oy + ky * 5, oz + kz * 5), new THREE.Vector3(-kx, -ky, -kz)]; };
+  const o = new THREE.Vector3(), k = new THREE.Vector3();
+  const trafienie = (ox, oy, oz, kx, ky, kz) => { const t = trafWBryle(bryla.geometry, o.set(ox, oy, oz), k.set(kx, ky, kz)); return t ? [t.point, t.normal] : [new THREE.Vector3(ox + kx * 5, oy + ky * 5, oz + kz * 5), new THREE.Vector3(-kx, -ky, -kz)]; };
   const n = {
     gora: (x, z, nad = 0) => { const [p, w] = trafienie(x, 9, z, 0, -1, 0); return p.clone().addScaledVector(w, nad); },
     bok: (s, y, z, nad = 0) => { const [p, w] = trafienie(s * 7, y, z, -s, 0, 0); return p.clone().addScaledVector(w, nad); },

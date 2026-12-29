@@ -1,6 +1,7 @@
 // How the playroom track looks: street rug, brick castle, board game, racing track and moving toys.
 // The route is in tracks/playroom.js, toys.js computes the movement, and playroomFurniture.js draws furniture and soft toys.
 import * as THREE from './three.js';
+import { PLOTNO } from './device.js';
 import { TOR, TRASA, BRAMKI } from './track.js';
 import { siatka, std, scal } from './kitchenFurniture.js';
 import { v, v2, szum, plotno, kostka, kaczuszka } from './drawings.js';
@@ -283,7 +284,7 @@ function taliaKart(nr, k) {
 // Board of the family adventure game "Duck Expedition": an illustrated map with a stone path from the start by the pond to the castle in the middle.
 // Cars drive along the first stretch of the path. A bad field takes only half the width and faces the oncoming car.
 function planszaDoGry(scena) {
-  const { lista, dl, szer, y } = TOR.pola, X0 = 423, X1 = 606, Z0 = 677, Z1 = 913, SK = 8, W = (X1 - X0) * SK, H = (Z1 - Z0) * SK, plotnoT = (f) => { const e = Object.assign(document.createElement('canvas'), { width: W, height: H }); f?.(e.getContext('2d')); return e; };
+  const { lista, dl, szer, y } = TOR.pola, X0 = 423, X1 = 606, Z0 = 677, Z1 = 913, SK = 8, W = (X1 - X0) * SK, H = (Z1 - Z0) * SK, plotnoT = (f) => { const e = Object.assign(document.createElement('canvas'), { width: W * PLOTNO, height: H * PLOTNO }), t2 = e.getContext('2d'); t2.scale(PLOTNO, PLOTNO); f?.(t2); return e; };
   const X = (x) => (x - X0) * SK, Z = (z) => (z - Z0) * SK, wPolu = (c, x, z, kat, f) => { c.save(); c.translate(X(x), Z(z)); c.rotate(kat); f(); c.restore(); }, INK = '#2a3140';
   const plama = (c, x, z, r, n = 9, fala = 0.13, nr = 0) => { c.beginPath(); for (let i = 0; i <= 72; i++) { const a = i * PI / 36, q = r * SK * (1 + fala * Math.sin(a * n * 0.5 + nr) * Math.sin(a * 3 + nr * 2)); c[i ? 'lineTo' : 'moveTo'](X(x) + q * Math.cos(a), Z(z) + q * Math.sin(a) * 0.86); } c.closePath(); };
   // the rest of the path, used only by the pawns

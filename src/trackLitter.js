@@ -1,9 +1,12 @@
 // Cereal and dry pasta along the track line. Cars and oranges scatter them, but they do not change the driving.
-import * as THREE from 'three'; // the bits are small and numerous, so they keep the plain mesh
+import * as ZWYKLE from 'three'; // the bits are small and numerous, so they keep the plain mesh, and on phones get the simplified one
+import * as PROSTE from './three.js';
+import { LEKKO } from './device.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOR, TRASA, BRAMKI, KOLIZJE, PLAMY, REKWIZYTY, najblizszyPunkt, podpora, sciana, dnoPod, lokalnie } from './track.js';
 import { pocztowka } from './drawings.js';
 import { kolaAutka } from './obstacles.js';
+const THREE = LEKKO ? PROSTE : ZWYKLE;
 
 // The track data say how many cm apart they lie and what is on each stretch: odstepPlatkow and odcinki.
 const ZA_LINIA = 1.9; // cm outwards from the line

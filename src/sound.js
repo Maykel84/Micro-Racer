@@ -1,5 +1,6 @@
 // Sound: engine, tyres, surfaces and events on the track. Everything is made by the browser, without files.
 import { szum, utworzMuzyke } from './music.js';
+import { LEKKO } from './device.js';
 
 const GLOSNOSC = { muzyka: 0.6, efekty: 0.75 };
 const pamiec = { czytaj(k) { try { return localStorage.getItem(k) !== 'nie'; } catch { return true; } }, zapisz(k, v) { try { localStorage.setItem(k, v ? 'tak' : 'nie'); } catch { /* preview without storage */ } } };
@@ -18,7 +19,7 @@ export function utworzDzwiek(nowyKontekst = () => new AudioContext()) {
       // Tunnel reverb: a short repeating echo.
       echo = ctx.createGain(); echo.gain.value = 0; const op = ctx.createDelay(0.2), zw = ctx.createGain(); op.delayTime.value = 0.045; zw.gain.value = 0.55;
       echo.connect(op); op.connect(zw).connect(op); op.connect(limit);
-      muzyka = utworzMuzyke(ctx, tory.muzyka); if (tor) muzyka.graj(tor);
+      muzyka = utworzMuzyke(ctx, tory.muzyka, { lekko: LEKKO }); if (tor) muzyka.graj(tor);
       silnik = zbudujSilnik(); pisk = petla('bandpass', 2300, 5); toczenie = petla('bandpass', 500, 0.8); turlanie = petla('lowpass', 170, 1); wrzenie = petla('bandpass', 420, 1.6);
       tory.efekty.connect(echo);
     }
@@ -145,6 +146,12 @@ export function utworzDzwiek(nowyKontekst = () => new AudioContext()) {
     graj(nazwa) { tor = nazwa; muzyka?.graj(nazwa); },
     przelacz(co) { wlaczone[co] = !wlaczone[co]; pamiec.zapisz(co, wlaczone[co]); if (ctx) tory[co].gain.setTargetAtTime(wlaczone[co] ? GLOSNOSC[co] : 0, ctx.currentTime, 0.04); return wlaczone[co]; },
     zdarzenie(z) { if (ctx?.state === 'running' && wlaczone.efekty && !z.rywal) ZDARZENIA[z.typ]?.(z); },
+    // Outside a race (menu, loading) the engine and the other continuous sounds fade out and only the music plays on.
+    pozaWyscigiem() {
+      if (ctx?.state !== 'running') return;
+      for (const x of [silnik, pisk, toczenie, turlanie, wrzenie]) x.g.gain.setTargetAtTime(0, ctx.currentTime, 0.06); echo.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+      if (wlaczone.muzyka) muzyka.aktualizuj();
+    },
     // Every frame: engine by revs, tyres by slip, rustle by surface.
     aktualizuj(s, obroty, gaz) {
       if (ctx?.state !== 'running') return;

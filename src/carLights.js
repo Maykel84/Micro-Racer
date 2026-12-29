@@ -1,5 +1,6 @@
 // Car lights: every car has its own lamp shape, colour and signature at the front and rear. The lamps are real shapes attached to the body.
 import * as THREE from './three.js';
+import { trafWBryle } from './bodyRays.js';
 
 const TAU = Math.PI * 2, bialy = (barwa, moc) => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: barwa, emissiveIntensity: moc, roughness: 0.25 });
 let plamy = null;
@@ -14,8 +15,8 @@ function mapy() { // a soft glow and a beam of light on the ground ahead of the 
 
 // Lamp maker. strona: 1 = front, -1 = rear. The depth of a lamp comes from a ray cast at the body.
 function warsztat(auto, bryla, strona, mat) {
-  const promien = new THREE.Raycaster(), od = new THREE.Vector3(), kier = new THREE.Vector3(0, 0, -strona);
-  const punkt = (x, y, nad = 0) => { const t = promien.intersectObject((promien.set(od.set(x, y, 9 * strona), kier), bryla))[0]; return new THREE.Vector3(x, y, (t ? t.point.z : 3.8 * strona) + nad * strona); };
+  const od = new THREE.Vector3(), kier = new THREE.Vector3(0, 0, -strona);
+  const punkt = (x, y, nad = 0) => { const t = trafWBryle(bryla.geometry, od.set(x, y, 9 * strona), kier); return new THREE.Vector3(x, y, (t ? t.point.z : 3.8 * strona) + nad * strona); };
   const dodaj = (geo, m, p, kat = 0) => { const s = new THREE.Mesh(geo, m); s.position.copy(p); if (strona < 0) s.rotation.y = Math.PI; s.rotation.z = kat; auto.add(s); return s; };
   return {
     punkt, dodaj,

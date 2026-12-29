@@ -1,5 +1,6 @@
 // How obstacles look: spills, glass, mug, salt shaker, biscuits, fruit, jump and floor.
 import * as THREE from './three.js';
+import { LEKKO } from './device.js';
 import { zbudujPaste } from './toothpaste.js';
 import { materialSera, DZIURY_KOSTKI } from './cheese.js';
 import { TOR, PLAMY, REKWIZYTY, BRAMKI, PODLOGA, podpora, dnoPod } from './track.js';
@@ -343,7 +344,7 @@ function wyskocznia({ x, z, kat, y, y1, a: sz, b: dl }) {
 }
 
 export async function zbudujPodloge(obraz, [sx, sz, promien]) {
-  const wczytaj = async (r) => { const t = await obraz.loadAsync(`./assets/textures/interior_tiles_${r}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(promien / 69, promien / 69); t.anisotropy = 8; return t; };
+  const wczytaj = async (r) => { const t = await obraz.loadAsync(`./assets/textures${LEKKO ? '-light' : ''}/interior_tiles_${r}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(promien / 69, promien / 69); t.anisotropy = 8; return t; };
   const [map, normalMap] = await Promise.all([wczytaj('diffuse'), wczytaj('nor_gl')]); map.colorSpace = THREE.SRGBColorSpace;
   const geo = new THREE.CircleGeometry(promien, 64).rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.55 }));

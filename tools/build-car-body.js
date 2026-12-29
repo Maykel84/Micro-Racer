@@ -1,12 +1,14 @@
-// Turns a shape from bodyShapes.js into a smooth mesh and saves assets/cars/<name>.glb.
+// Turns a shape from bodyShapes.js into a smooth mesh and saves assets/cars/<name>.glb.gz.
 // Run only after changing a shape: node tools/build-car-body.js sports
+// and once more with the word "light" at the end, for the simpler mesh used on phones.
 import { writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { KSZTALTY } from './bodyShapes.js';
 
 const PLIKI = { sports: 'sportowe', van: 'van', offroader: 'terenowka', estate: 'osobowka', compact: 'kompakt', bus: 'autobus' }; // file name -> name of the shape in the code
 const plikAuta = process.argv[2] ?? 'sports', nazwa = PLIKI[plikAuta];
 const f = KSZTALTY[nazwa]();
-const krok = nazwa === 'sportowe' ? 0.04 : 0.055; // rival cars are seen from afar, so they have a coarser mesh
+const lekka = process.argv[3] === 'light', krok = lekka ? 0.1 : nazwa === 'sportowe' ? 0.04 : 0.055; // rival cars are seen from afar, so they have a coarser mesh
 const start = [-2.3, 0.05, -4.4], ile = [4.6, nazwa === 'sportowe' ? 2.72 : nazwa === 'autobus' ? 4.6 : 3.9, 8.84].map((d) => Math.round(d / krok));
 const [nx, ny, nz] = ile;
 const id = (i, j, k) => i + nx * (j + ny * k);
@@ -59,21 +61,23 @@ for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1
 }
 
 // Writing the GLB format.
-const P = new Float32Array(poz), N = new Float32Array(nor), I = new Uint32Array(tri), C = new Uint8Array(kol);
-const min = [9, 9, 9], max = [-9, -9, -9];
-for (let i = 0; i < P.length; i++) { min[i % 3] = Math.min(min[i % 3], P[i]); max[i % 3] = Math.max(max[i % 3], P[i]); }
+// Positions and normals are whole numbers (1/6000 cm), which together with gzip makes the file five times smaller.
+const SKALA = 6000, n4 = (t, k) => { const w = new Int16Array(t.length / 3 * 4); for (let i = 0, j = 0; i < t.length; i += 3, j += 4) for (let o = 0; o < 3; o++) w[j + o] = Math.round(t[i + o] * k); return w; };
+const P = n4(poz, SKALA), N = n4(nor, 32767), I = new Uint32Array(tri), C = new Uint8Array(kol);
+const min = [32767, 32767, 32767], max = [-32767, -32767, -32767];
+for (let i = 0; i < P.length; i++) if (i % 4 < 3) { min[i % 4] = Math.min(min[i % 4], P[i]); max[i % 4] = Math.max(max[i % 4], P[i]); }
 const bin = Buffer.concat([P, N, I, C].map((a) => Buffer.from(a.buffer)));
 const json = {
-  asset: { version: '2.0', generator: 'micro-racer' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: nazwa }],
+  asset: { version: '2.0', generator: 'micro-racer' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: nazwa, scale: [1 / SKALA, 1 / SKALA, 1 / SKALA] }], extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'],
   meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 3 }, indices: 2 }] }],
   accessors: [
-    { bufferView: 0, componentType: 5126, count: P.length / 3, type: 'VEC3', min, max },
-    { bufferView: 1, componentType: 5126, count: N.length / 3, type: 'VEC3' },
+    { bufferView: 0, componentType: 5122, count: P.length / 4, type: 'VEC3', min, max },
+    { bufferView: 1, componentType: 5122, normalized: true, count: N.length / 4, type: 'VEC3' },
     { bufferView: 2, componentType: 5125, count: I.length, type: 'SCALAR' },
     { bufferView: 3, componentType: 5121, normalized: true, count: C.length / 4, type: 'VEC4' }],
   bufferViews: [
-    { buffer: 0, byteOffset: 0, byteLength: P.byteLength, target: 34962 },
-    { buffer: 0, byteOffset: P.byteLength, byteLength: N.byteLength, target: 34962 },
+    { buffer: 0, byteOffset: 0, byteLength: P.byteLength, byteStride: 8, target: 34962 },
+    { buffer: 0, byteOffset: P.byteLength, byteLength: N.byteLength, byteStride: 8, target: 34962 },
     { buffer: 0, byteOffset: P.byteLength * 2, byteLength: I.byteLength, target: 34963 },
     { buffer: 0, byteOffset: P.byteLength * 2 + I.byteLength, byteLength: C.byteLength, target: 34962 }],
   buffers: [{ byteLength: bin.length }],
@@ -82,6 +86,6 @@ let tekst = Buffer.from(JSON.stringify(json)); tekst = Buffer.concat([tekst, Buf
 const nagl = Buffer.alloc(20); nagl.write('glTF'); nagl.writeUInt32LE(2, 4); nagl.writeUInt32LE(28 + tekst.length + bin.length, 8);
 nagl.writeUInt32LE(tekst.length, 12); nagl.write('JSON', 16);
 const n2 = Buffer.alloc(8); n2.writeUInt32LE(bin.length, 0); n2.write('BIN\0', 4);
-const plik = new URL(`../assets/cars/${plikAuta}.glb`, import.meta.url);
-writeFileSync(plik, Buffer.concat([nagl, tekst, n2, bin]));
-console.log(`${plikAuta}: ${P.length / 3} vertices, ${I.length / 3} triangles`);
+const plik = new URL(`../assets/cars/${plikAuta}${lekka ? '-light' : ''}.glb.gz`, import.meta.url);
+writeFileSync(plik, gzipSync(Buffer.concat([nagl, tekst, n2, bin]), { level: 9 }));
+console.log(`${plikAuta}: ${P.length / 4} vertices, ${I.length / 3} triangles`);

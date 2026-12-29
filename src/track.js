@@ -171,3 +171,6 @@ export function ustawTor(nazwa) {
   ];
 }
 ustawTor('kuchnia');
+
+// The player chooses the number of laps on the title page. The same number applies to every race track.
+export function ustawOkrazenia(ile) { for (const t of Object.values(TORY)) if (t.okrazenia) t.okrazenia = ile; }

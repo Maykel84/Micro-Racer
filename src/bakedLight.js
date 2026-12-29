@@ -2,6 +2,7 @@
 // (from the window, the sky and bounced off walls and furniture) and from which side. So it is really darker under the table and behind a can,
 // and a bright worktop lights up the underside of a cabinet. Moving things, meaning the cars, use it too. tools/bake-light.js makes the files.
 import * as THREE from 'three';
+import { wczytajBufor } from './files.js';
 
 const pusta = () => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const swiatlo = {
@@ -12,16 +13,18 @@ const wczytane = new Map();
 
 // File header: x, y, z of the grid corner, point spacing, number of points in x, y, z and the brightness scale. Then two RGBA blocks.
 // barwnosc: how strongly colours bounced off furniture show (less in rooms with colourful walls, so that white stays white).
+export function plikSwiatla(nazwa) {
+  if (!wczytane.has(nazwa)) wczytane.set(nazwa, wczytajBufor(`./assets/lighting/${nazwa}.bin.gz`).then((dane) => {
+    const n = new Float32Array(dane, 0, 8), ile = n[4] * n[5] * n[6] * 4;
+    const mapa = (od) => { const t = new THREE.Data3DTexture(new Uint8Array(dane, od, ile), n[4], n[5], n[6]); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+    return { n, barwa: mapa(32), strona: mapa(32 + ile) };
+  }));
+  return wczytane.get(nazwa);
+}
 export async function wczytajSwiatlo(nazwa, barwnosc = 0.6) {
   swiatlo.swBarwnosc.value = barwnosc;
   if (!nazwa) { swiatlo.swSila.value = 0; return; }
-  if (!wczytane.has(nazwa)) {
-    const odp = await fetch(`./assets/lighting/${nazwa}.bin`); if (!odp.ok) throw new Error(`Brak światła: ${nazwa}`);
-    const dane = await odp.arrayBuffer(), n = new Float32Array(dane, 0, 8), ile = n[4] * n[5] * n[6] * 4;
-    const mapa = (od) => { const t = new THREE.Data3DTexture(new Uint8Array(dane, od, ile), n[4], n[5], n[6]); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
-    wczytane.set(nazwa, { n, barwa: mapa(32), strona: mapa(32 + ile) });
-  }
-  const { n, barwa, strona } = wczytane.get(nazwa);
+  const { n, barwa, strona } = await plikSwiatla(nazwa);
   swiatlo.swBarwa.value = barwa; swiatlo.swStrona.value = strona; swiatlo.swOd.value.set(n[0], n[1], n[2]); swiatlo.swKrok.value = n[3]; swiatlo.swRozmiar.value.set(n[4], n[5], n[6]); swiatlo.swSkala.value = n[7]; swiatlo.swSila.value = 1;
 }
 

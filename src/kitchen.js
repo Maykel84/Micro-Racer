@@ -1,7 +1,8 @@
 // Kitchen: light, background, objects, track lines and scattered bits. The furniture of the large track is in kitchenFurniture.js.
 // Coordinates as in the track plan: x to the right, z into the room, y up, in centimetres.
-import { wczytajSwiatlo } from './bakedLight.js';
+import { wczytajSwiatlo, plikSwiatla } from './bakedLight.js';
 import * as THREE from './three.js';
+import { LEKKO, OSZCZEDNIE, PLOTNO, odchudz } from './device.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { zbudujPodloge } from './props.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -24,8 +25,8 @@ const los = losowe(7);
 const miedzy = (a, b) => a + (b - a) * los();
 
 function obrazek(szer, wys, rysuj) {
-  const c = Object.assign(document.createElement('canvas'), { width: szer, height: wys });
-  rysuj(c.getContext('2d'), szer, wys);
+  const c = Object.assign(document.createElement('canvas'), { width: szer * PLOTNO, height: wys * PLOTNO }), x = c.getContext('2d');
+  x.scale(PLOTNO, PLOTNO); rysuj(x, szer, wys);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   return t;
 }
@@ -150,7 +151,7 @@ function sciereczka() {
 export async function zbudujKuchnie(scena, renderer) {
   const wczytaj = new GLTFLoader(), obraz = new THREE.TextureLoader();
   const tekstura = async (nazwa, cm, obrot, barwna) => {
-    const t = await obraz.loadAsync(`./assets/textures/${nazwa}.jpg`);
+    const t = await obraz.loadAsync(`./assets/textures${LEKKO ? '-light' : ''}/${nazwa}.webp`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.rotation = obrot; t.repeat.set(1 / cm, 1 / cm); t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     if (barwna) t.colorSpace = THREE.SRGBColorSpace;
     return t;
@@ -161,7 +162,17 @@ export async function zbudujKuchnie(scena, renderer) {
     const [map, normalMap, roughnessMap] = await Promise.all([tekstura(`${nazwa}_diffuse`, cm, obrot, true), tekstura(`${nazwa}_nor_gl`, cm, obrot), tekstura(`${nazwa}_rough`, cm, obrot)]);
     return { map, normalMap, roughnessMap };
   });
-  const model = (n) => raz(`model ${n}`, () => wczytaj.loadAsync(`./assets/models/${n}/${n}.gltf`));
+  const model = (n) => raz(`model ${n}`, () => wczytaj.loadAsync(`./assets/models${LEKKO ? '-light' : ''}/${n}.glb`));
+  const spisRzeczy = (tor) => tor.przedmioty ?? tor.rzeczy;
+  // Starts loading the files of a track ahead of time. Building it later takes them from memory.
+  function przygotuj(tor = TOR) {
+    const duzy = !!tor.pokoj, wspolne = [material('oak_veneer_01', 62, Math.PI / 2), ...spisRzeczy(tor).map((p) => model(p[0]))];
+    if (tor.swiatlo) wspolne.push(plikSwiatla(tor.swiatlo));
+    if (tor.lazienka || tor.salon || (duzy && !tor.silownia && !tor.pokojZabaw)) wspolne.push(material('natural_walnut_veneer', 70));
+    if (tor.salon) wspolne.push(material('herringbone_parquet', 150), material('wool_boucle', 34)); else if (duzy && !tor.lazienka && !tor.silownia && !tor.pokojZabaw) wspolne.push(material('marble_01', 190));
+    return Promise.all(wspolne);
+  }
+  przygotuj().catch(() => { /* the same error is reported when the track is built */ });
   const hdr = await new HDRLoader().loadAsync('./assets/lighting/kitchen.hdr');
 
   // Background and reflections: a panoramic photo of a real room, slightly blurred.
@@ -188,7 +199,7 @@ export async function zbudujKuchnie(scena, renderer) {
 
   // Sun from the window. On a large track shadows are computed only around the car.
   const slonce = new THREE.DirectionalLight('#ffdcab', 4.6);
-  slonce.castShadow = true; slonce.shadow.mapSize.set(4096, 4096);
+  slonce.castShadow = true; slonce.shadow.mapSize.setScalar(LEKKO ? (OSZCZEDNIE ? 512 : 1024) : 4096);
   slonce.shadow.bias = -0.0004; slonce.shadow.normalBias = 0.05; slonce.shadow.radius = 3;
   scena.add(slonce, slonce.target);
   function oswietl(x, y, z) {
@@ -196,11 +207,17 @@ export async function zbudujKuchnie(scena, renderer) {
     slonce.position.set(x - 170, y + 200, z + 250); slonce.target.position.set(x, y, z);
   }
 
+  // On a phone, models of the previous track leave the memory.
+  function zwolnij() {
+    if (!LEKKO) return; const potrzebne = new Set(spisRzeczy(TOR).map((p) => `model ${p[0]}`));
+    for (const klucz of Object.keys(pamiec)) if (klucz.startsWith('model ') && !potrzebne.has(klucz)) { const m = pamiec[klucz]; delete pamiec[klucz]; m.then(({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const t of Object.values(o.material)) if (t?.isTexture) { t.dispose(); t.image?.close?.(); } })); }
+  }
   async function zbudujTor() {
+    zwolnij();
     await wczytajSwiatlo(TOR.swiatlo, TOR.barwnoscSwiatla);
     slonce.intensity = TOR.swiatlo ? 5.4 : 4.6; // with precomputed shadows the sun can be stronger
     const g = new THREE.Group(), duzy = !!TOR.pokoj, gladkosc = renderer.capabilities.getMaxAnisotropy();
-    Object.assign(slonce.shadow.camera, { left: -255, right: 255, top: 170, bottom: -170, near: 20, far: 640 }); slonce.shadow.camera.updateProjectionMatrix();
+    Object.assign(slonce.shadow.camera, LEKKO ? { left: -110, right: 110, top: 90, bottom: -90, near: 20, far: 640 } : { left: -255, right: 255, top: 170, bottom: -170, near: 20, far: 640 }); slonce.shadow.camera.updateProjectionMatrix();
     const rzeczy = TOR.przedmioty ?? TOR.rzeczy.map(([plik, czesc, x, z, obrot, skala, r, y, pietro]) => { const h = poziomRzeczy(x, z, pietro); return [plik, czesc, x, z, obrot, skala, h + y, y < 1 ? r * 1.05 : 0, h]; });
     const [dab] = await Promise.all([material('oak_veneer_01', 62, Math.PI / 2), ...rzeczy.map((p) => model(p[0]))]);
     if (!TOR.lazienka && !TOR.salon && !TOR.silownia && !TOR.pokojZabaw) g.add(await zbudujPodloge(obraz, duzy ? [260, 195, 1100] : [240, 140, 620]));
@@ -224,7 +241,7 @@ export async function zbudujKuchnie(scena, renderer) {
     g.children.forEach((m) => { m.userData.stale = true; }); // this is what the light baking tool sees
     g.add(tasma(-1, matTasmy), tasma(1, matTasmy), szczegoly(duzy),
       naklejka(szachownica, meta.x, meta.z, 5.4, (meta.pol - 2) * 2 - 1.6, { transparent: false, roughness: 0.6 }, meta.kat + Math.PI / 2, meta.y));
-    return g;
+    odchudz(g); return g;
   }
-  return { cien, slonce, oswietl, zbudujTor };
+  return { cien, slonce, oswietl, zbudujTor, przygotuj };
 }

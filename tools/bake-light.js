@@ -1,8 +1,8 @@
-// Computes the ambient light of a track and saves assets/lighting/<file>.bin.
+// Computes the ambient light of a track and saves assets/lighting/<file>.bin.gz.
 // Usage: PLAYWRIGHT=<module path> BVH=<path to index.module.js of three-mesh-bvh> node tools/bake-light.js kuchnia http://localhost:8000
 // Rays leave every grid point in all directions. A hit returns sunlight and what the previous pass computed,
 // so in the second and third pass light bounces between the walls.
-import { createRequire } from 'node:module'; import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module'; import { readFileSync, writeFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright'), [plansza = 'kuchnia', adres = 'http://localhost:8000', KROK = '6', PROMIENI = '96'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 200, height: 120 } });
 p.on('console', (m) => /ReadPixels|GPU stall/.test(m.text()) || console.log(m.text())); p.on('pageerror', (e) => console.log('FAIL', e.stack));
@@ -67,4 +67,4 @@ const wynik = await p.evaluate(async ({ krok, promieni }) => {
   for (let e = 0; e < ile; e++) { for (let c = 0; c < 3; c++) { B[32 + e * 4 + c] = bajt(Math.sqrt(L[e * 3 + c] / skala)); B[32 + ile * 4 + e * 4 + c] = bajt(S[e * 3 + c] * 0.5 + 0.5); } B[32 + e * 4 + 3] = bajt(wolne[e]); }
   let t = ''; for (let i = 0; i < B.length; i += 8192) t += String.fromCharCode(...B.subarray(i, i + 8192)); console.log(`grid ${nx} x ${ny} x ${nz}, scale ${skala.toFixed(3)}`); return btoa(t);
 }, { krok: +KROK, promieni: +PROMIENI });
-const dane = Buffer.from(wynik, 'base64'); writeFileSync(new URL(`../assets/lighting/${await p.evaluate("import('/src/track.js').then((m) => m.TOR.swiatlo)")}.bin`, import.meta.url), dane); console.log(`saved: ${Math.round(dane.length / 1024)} KB`); await b.close();
+const dane = Buffer.from(wynik, 'base64'); writeFileSync(new URL(`../assets/lighting/${await p.evaluate("import('/src/track.js').then((m) => m.TOR.swiatlo)")}.bin.gz`, import.meta.url), gzipSync(dane, { level: 9 })); console.log(`saved: ${Math.round(dane.length / 1024)} KB`); await b.close();

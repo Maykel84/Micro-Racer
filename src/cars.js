@@ -1,6 +1,9 @@
 // How the cars look: body from a GLB file, paint, windows, lights and wheels.
 // Unit: centimetre. The front of the car faces +z.
 import * as THREE from './three.js';
+import { LEKKO, OSZCZEDNIE, odchudz } from './device.js';
+import { trafWBryle } from './bodyRays.js';
+import { wczytajBufor } from './files.js';
 import { dodajNierownosci } from './graphics.js';
 import { zapalSwiatla } from './carLights.js';
 import { detaleAuta, polaczCzesci } from './carDetails.js';
@@ -121,6 +124,7 @@ const DODATKI = {
 class Malowanie {
   // wys: how tall a car must fit in the side, front and rear views. jakosc: share of full resolution.
   constructor(kolor, { wys, jakosc }) {
+    if (LEKKO) jakosc *= OSZCZEDNIE ? 0.35 : 0.5;
     this.j = jakosc; this.ky = PY / wys;
     const plotno = () => Object.assign(document.createElement('canvas'), { width: SZER * jakosc, height: WYS * jakosc }).getContext('2d');
     this.barwa = plotno();   // colour
@@ -395,7 +399,8 @@ function malujAutobus(kolor) {
 
 function tekstura(plotno, barwna) {
   const t = new THREE.CanvasTexture(plotno.canvas);
-  t.flipY = false; t.anisotropy = 16;
+  t.flipY = false; t.anisotropy = LEKKO ? 4 : 16;
+  t.onUpdate = () => { t.image.width = t.image.height = 0; }; // the graphics card has its own copy now, and phones allow little memory for canvases
   if (barwna) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -520,10 +525,10 @@ function oblepienie(auto, karoseria, kola) {
   const dodaj = (rodzic, grudki) => { const m = new THREE.InstancedMesh(GRUDKA, PASTA_NA_AUCIE, grudki.length); m.frustumCulled = false; m.visible = false; rodzic.add(m); zbiory.push({ m, grudki }); };
   kola.forEach((k, i) => { const r = k.userData.r, sz = r * 0.32; dodaj(k.children[0], Array.from({ length: 13 }, (_, n) => { const a = n * 0.483 + los(n + i), bok = los(n * 3 + i) * 2 - 1; return { p: new THREE.Vector3(bok * sz, Math.sin(a) * r * (0.99 - 0.12 * bok * bok), Math.cos(a) * r * (0.99 - 0.12 * bok * bok)), n: new THREE.Vector3(0, Math.sin(a), Math.cos(a)), r: 0.13 + 0.13 * los(n + 7 * i) }; })); });
   // Spots on the body are found by rays cast from the sides, front and rear, low above the ground.
-  karoseria.updateMatrixWorld(true); const szukaj = new THREE.Raycaster(), grudki = [];
+  const grudki = [];
   for (let i = 0; i < 26; i++) {
     const y = 0.75 + 0.75 * los(i), strona = i % 2 ? 1 : -1, bokiem = i < 18, skad = bokiem ? new THREE.Vector3(6 * strona, y, -3.3 + 6.6 * los(i + 40)) : new THREE.Vector3(-1.2 + 2.4 * los(i + 40), y, 9 * strona);
-    szukaj.set(skad, bokiem ? new THREE.Vector3(-strona, 0, 0) : new THREE.Vector3(0, 0, -strona)); const t = szukaj.intersectObject(karoseria)[0]; if (t && Math.abs(bokiem ? t.point.x : t.point.z) > (bokiem ? 1.2 : 2.5)) grudki.push({ p: t.point, n: t.face.normal, r: 0.1 + 0.2 * los(i + 9) });
+    const t = trafWBryle(karoseria.geometry, skad, bokiem ? new THREE.Vector3(-strona, 0, 0) : new THREE.Vector3(0, 0, -strona)); if (t && Math.abs(bokiem ? t.point.x : t.point.z) > (bokiem ? 1.2 : 2.5)) grudki.push({ p: t.point, n: t.normal, r: 0.1 + 0.2 * los(i + 9) });
   }
   if (grudki.length) dodaj(auto, grudki);
   let ile = 0, dawne = -1;
@@ -556,9 +561,15 @@ function swiatlaStop(auto, typ) {
   const ziemia = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 4.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(wspolne)); ziemia.position.set(0, 0.07, boki[0][2] - 1.1); ziemia.name = 'odblask'; g.add(ziemia); auto.add(g); g.visible = false;
   return (ile, naZiemi) => { g.visible = ile > 0.02; m.opacity = 0.95 * ile; ziemia.material.opacity = 0.5 * ile; ziemia.visible = naZiemi; };
 }
+// Bodies are stored as whole numbers to keep the files small. Here they become ordinary coordinates in centimetres again.
+async function wczytajBryle(adres) {
+  const { scene } = await new GLTFLoader().parseAsync(await wczytajBufor(adres), ''), siatka = scene.getObjectByProperty('isMesh', true), { geometry } = siatka;
+  for (const [nazwa, skala] of [['position', siatka.scale.x], ['normal', 1]]) { const a = geometry.attributes[nazwa], t = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { t[i * 3] = a.getX(i) * skala; t[i * 3 + 1] = a.getY(i) * skala; t[i * 3 + 2] = a.getZ(i) * skala; } geometry.setAttribute(nazwa, new THREE.BufferAttribute(t, 3)); }
+  geometry.computeBoundingSphere(); geometry.computeBoundingBox(); return geometry;
+}
 export async function zbudujAutko(kolor, typ = 'sportowe') {
-  const opis = AUTA[typ]; bryly[typ] ??= new GLTFLoader().loadAsync(`./assets/cars/${PLIKI[typ]}.glb`);
-  const geo = (await bryly[typ]).scene.getObjectByProperty('isMesh', true).geometry;
+  const opis = AUTA[typ]; bryly[typ] ??= wczytajBryle(`./assets/cars/${PLIKI[typ]}${LEKKO ? '-light' : ''}.glb.gz`);
+  const geo = await bryly[typ];
   const auto = new THREE.Group(); auto.name = 'autko';
   const material = materialKaroserii(opis.maluj(kolor), opis.kola);
   const karoseria = new THREE.Mesh(geo, material);
