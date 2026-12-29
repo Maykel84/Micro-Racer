@@ -264,11 +264,12 @@ export function scal(g) {
   g.traverse((m) => {
     if (!m.isMesh) return;
     if (m.isInstancedMesh || Array.isArray(m.material) || m.material.transparent || m.material.vertexColors) { m.matrixWorld.decompose(m.position, m.quaternion, m.scale); reszta.userData[m.uuid] = m; return; }
-    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); geo.applyMatrix4(m.matrixWorld); geo.clearGroups();
+    const geo = m.geometry.clone(); if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]); // shared corners are stored once
+    geo.applyMatrix4(m.matrixWorld); geo.clearGroups(); geo.morphAttributes = {}; if (m.matrixWorld.determinant() < 0) { const i = geo.index.array; for (let k = 0; k < i.length; k += 3) [i[k], i[k + 1]] = [i[k + 1], i[k]]; } // a mirrored part keeps its outer side outside
     for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
     const klucz = `${m.material.uuid} ${m.castShadow} ${m.receiveShadow}`; if (!grupy.has(klucz)) grupy.set(klucz, { mat: m.material, cien: m.castShadow, odbiera: m.receiveShadow, geo: [] }); grupy.get(klucz).geo.push(geo);
   });
   for (const m of Object.values(reszta.userData)) reszta.add(m); reszta.userData = {};
-  for (const { mat, cien, odbiera, geo } of grupy.values()) { const m = new THREE.Mesh(mergeGeometries(geo), mat); m.castShadow = cien; m.receiveShadow = odbiera; reszta.add(m); }
+  for (const { mat, cien, odbiera, geo } of grupy.values()) { const m = new THREE.Mesh(mergeGeometries(geo), mat); m.geometry.userData.scalona = true; m.castShadow = cien; m.receiveShadow = odbiera; reszta.add(m); }
   return reszta;
 }

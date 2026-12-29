@@ -1,10 +1,12 @@
 // The camera follows the car. When standing, drag with the mouse to look at it from every side.
 import * as THREE from './three.js';
 import { TOR, KOLIZJE, lokalnie } from './track.js';
+import { telefon } from './controls.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // Distances in centimetres, viewing angles in degrees.
 const GON = { odleglosc: 13.5, wysokosc: 5.6, patrzPrzed: 9, patrzWysokosc: 2.2, kat: 62, katSzybko: 74, nadazanie: 5 };
+const DALEJ = telefon() ? { odleglosc: 2.6, wysokosc: 1.5, patrzPrzed: 2 } : { odleglosc: 0, wysokosc: 0, patrzPrzed: 0 }; // a small screen shows more of the track, except in pipes
 
 export function utworzKamere(plotno, autko, auto) {
   const katAutka = () => auto().kat;
@@ -36,15 +38,15 @@ export function utworzKamere(plotno, autko, auto) {
   });
 
   function ustaw() {
-    const r = auto().rura, a0 = autko().position, x = a0.x + doOsi.x, y = a0.y + doOsi.y, z = a0.z + doOsi.z, s = Math.sin(kierunek), c = Math.cos(kierunek), d = GON.odleglosc - pped * 1.2 - tunel * 2.5, nad = y - poziom;
-    kamera.position.set(x - s * d, poziom + GON.wysokosc - pped * 0.5 - tunel * 0.6 + nad * 0.6 + drzenie + cios * Math.sin(cios * 40), z - c * d);
+    const r = auto().rura, a0 = autko().position, x = a0.x + doOsi.x, y = a0.y + doOsi.y, z = a0.z + doOsi.z, s = Math.sin(kierunek), c = Math.cos(kierunek), dalej = 1 - tunel, d = GON.odleglosc + DALEJ.odleglosc * dalej - pped * 1.2 - tunel * 2.5, nad = y - poziom;
+    kamera.position.set(x - s * d, poziom + GON.wysokosc + DALEJ.wysokosc * dalej - pped * 0.5 - tunel * 0.6 + nad * 0.6 + drzenie + cios * Math.sin(cios * 40), z - c * d);
     { // moves closer to the car when furniture is in the way; inside a pipe the way is clear
       const { x: kx, y: ky, z: kz } = kamera.position, ax = x, ay = y + 3.4, az = z; let t = 1; if (!r && tunel < 0.05) for (let i = 3; i <= 10; i++) { const q = i / 10; if (wSrodku(ax + (kx - ax) * q, ay + (ky - ay) * q, az + (kz - az) * q)) { t = Math.max(0.35, (i - 1) / 10); break; } }
       blisko += (t - blisko) * (t < blisko ? 0.35 : 0.06); kamera.position.set(ax + (kx - ax) * blisko, ay + (ky - ay) * blisko, az + (kz - az) * blisko);
     }
     const pokoj = TOR.pokoj; // the camera does not leave the kitchen walls
     if (pokoj) { kamera.position.x = Math.max(2, Math.min(pokoj.x - 2, kamera.position.x)); kamera.position.z = Math.max(2, Math.min(pokoj.zamkniety ? pokoj.z - 2 : Infinity, kamera.position.z)); }
-    cel.set(x + s * GON.patrzPrzed, poziom + GON.patrzWysokosc + nad * 0.7, z + c * GON.patrzPrzed);
+    const przed = GON.patrzPrzed + DALEJ.patrzPrzed * dalej; cel.set(x + s * przed, poziom + GON.patrzWysokosc + nad * 0.7, z + c * przed);
     const bok = bokiem(auto()); if (wBok) { const k = kamera.position; k.set(k.x + (zBoku.x - k.x) * bok, k.y + (zBoku.y - k.y) * wBok, k.z + (zBoku.z - k.z) * wBok); cel.lerp(zBokuNa, bok); }
     kamera.lookAt(cel);
     const fov = GON.kat + (GON.katSzybko - GON.kat) * pped;

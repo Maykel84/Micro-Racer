@@ -7,14 +7,14 @@ const KLAWISZE = {
 };
 // Gamepad button numbers in the browser's standard layout (A, B, X are cross, circle and square).
 const PAD = { gaz: [7, 0], hamulec: [6, 1], reczny: [2, 5, 4], lewo: 14, prawo: 15, gora: 12, dol: 13, odNowa: 9, wybierz: 0, martwe: 0.14, spust: 0.12 };
-const DOTYK = { zakres: 62, martwe: 0.08 }; // how many pixels the thumb moves for a full turn
+const DOTYK = { zakres: 86, martwe: 0.07, lagodnie: 1.8 }; // how many pixels the thumb moves for a full turn, and how gentle small movements are
 
 export const ekranDotykowy = () => matchMedia('(pointer: coarse)').matches;
 export const wPionie = () => ekranDotykowy() && innerHeight > innerWidth;
 export const telefon = () => ekranDotykowy() && Math.min(screen.width, screen.height) < 600;
 
 // Stick deflection with a dead zone. A small movement steers more gently than a large one.
-export const galka = (x, martwe) => { const t = Math.max(0, Math.abs(x) - martwe) / (1 - martwe); return Math.sign(x) * Math.min(1, t) ** 1.4; };
+export const galka = (x, martwe, krzywa = 1.4) => { const t = Math.max(0, Math.abs(x) - martwe) / (1 - martwe); return Math.sign(x) * Math.min(1, t) ** krzywa; };
 
 // Gamepad state: axes and buttons turned into controls. Returns null when nothing is pressed.
 export function zPada(pad) {
@@ -42,12 +42,12 @@ export function utworzSterowanie({ $, naReset, naTryb, naDotyk }) {
 
   // ---------- Touch: the left thumb steers, the right one holds throttle and brakes. The thumb can slide from button to button without lifting.
   const kciuki = new Map(), kierownica = $('kierownica'), pedaly = $('pedaly'), uchwyt = $('uchwyt'), przyciski = [...pedaly.querySelectorAll('[data-co]')];
-  let skret = 0;
+  let skret = 0, palec = 0; // palec: where the thumb is on the slider, from -1 to 1
   const pod = (x, y) => { let naj = null, min = 70; for (const b of przyciski) { const r = b.getBoundingClientRect(), d = Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) - r.width / 2; if (r.width && d < min) { min = d; naj = b.dataset.co; } } return naj; };
   const trzyma = (co) => [...kciuki.values()].includes(co);
-  const pokaz = () => { for (const b of przyciski) b.classList.toggle('wcisniety', trzyma(b.dataset.co)); kierownica.classList.toggle('trzymana', [...kciuki.values()].some((k) => k && typeof k === 'object')); uchwyt.style.transform = `translateX(${-skret * DOTYK.zakres}px)`; };
-  const pusc = (e) => { const co = kciuki.get(e.pointerId); if (co === undefined) return; kciuki.delete(e.pointerId); if (typeof co === 'object' && co) skret = 0; pokaz(); };
-  const skreca = (e, k) => { skret = -galka(Math.max(-1, Math.min(1, (e.clientX - k.x) / DOTYK.zakres)), DOTYK.martwe) || 0; };
+  const pokaz = () => { for (const b of przyciski) b.classList.toggle('wcisniety', trzyma(b.dataset.co)); kierownica.classList.toggle('trzymana', [...kciuki.values()].some((k) => k && typeof k === 'object')); uchwyt.style.transform = `translateX(${palec * DOTYK.zakres}px)`; };
+  const pusc = (e) => { const co = kciuki.get(e.pointerId); if (co === undefined) return; kciuki.delete(e.pointerId); if (typeof co === 'object' && co) skret = palec = 0; pokaz(); };
+  const skreca = (e, k) => { skret = -galka(Math.max(-1, Math.min(1, (e.clientX - k.x) / DOTYK.zakres)), DOTYK.martwe, DOTYK.lagodnie) || 0; palec = Math.max(-1, Math.min(1, (e.clientX - k.x) / DOTYK.zakres)); };
   kierownica.addEventListener('pointerdown', (e) => {
     e.preventDefault(); if ([...kciuki.values()].some((k) => k && typeof k === 'object')) return;
     const r = $('tor-kierownicy').getBoundingClientRect(); kierownica.setPointerCapture(e.pointerId); const srodek = r.x + r.width / 2, naSuwaku = Math.abs(e.clientX - srodek) < r.width / 2 + 12;
@@ -60,7 +60,7 @@ export function utworzSterowanie({ $, naReset, naTryb, naDotyk }) {
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') zmien('dotyk'); }, true);
   for (const z of ['contextmenu', 'selectstart', 'gesturestart']) document.addEventListener(z, (e) => { if (tryb === 'dotyk') e.preventDefault(); });
 
-  const puscWszystko = () => { wcisniete.clear(); kciuki.clear(); skret = 0; pokaz(); };
+  const puscWszystko = () => { wcisniete.clear(); kciuki.clear(); skret = palec = 0; pokaz(); };
   addEventListener('blur', puscWszystko); // so that the car does not drive on by itself after switching windows
   addEventListener('resize', () => { if (wPionie()) puscWszystko(); });
 

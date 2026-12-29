@@ -1,5 +1,6 @@
 // How the bathroom looks: walls, bathtub, toilet, washbasin, washing machine, pipes, ramps, laundry and gates. Moving parts are in ruchomeLazienki().
 import * as THREE from './three.js';
+import { LEKKO } from './device.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOR, BRAMKI, dnoTunelu } from './track.js';
 import { KLAPA } from './world.js';
@@ -120,7 +121,7 @@ export function zbudujLazienke(tekstury, obrazek) {
   // Supports: hair rollers clipped into a column, or a round brush standing on its handle
   const siateczka = (k) => { const m = obrazek(256, 128, (c) => { c.fillStyle = k; c.fillRect(0, 0, 256, 128); for (let i = 0; i < 16; i++) for (let q = 0; q < 8; q++) { c.fillStyle = 'rgb(0 0 0 / .42)'; c.beginPath(); c.roundRect(i * 16 + 3, q * 16 + (i % 2) * 8 - 5, 10, 10, 3); c.fill(); c.fillStyle = 'rgb(255 255 255 / .35)'; c.fillRect(i * 16 + 3, q * 16 + (i % 2) * 8 + 5, 10, 1.6); } }); m.wrapS = m.wrapT = THREE.RepeatWrapping; return new THREE.MeshPhysicalMaterial({ map: m, roughness: 0.55, clearcoat: 0.25 }); };
   const BARWY = ['#ff5f9e', '#36c2b4', '#ffc23d', '#9a6be0'], walkiMat = BARWY.map(siateczka), obrecze = BARWY.map((k) => lakier(k)), wloski = std('#fff3f8', 0.9), WALEK = 6.4;
-  const kolce = (x, z, y0, y1, r, dl, mat, rzedy, wKole) => { const igla = new THREE.CylinderGeometry(0.05, 0.09, dl, 5).rotateZ(-Math.PI / 2).translate(r + dl / 2, 0, 0), geo = []; for (let q = 0; q < rzedy; q++) for (let i = 0; i < wKole; i++) geo.push(igla.clone().rotateY(((i + (q % 2) / 2) / wKole) * Math.PI * 2).translate(0, y0 + ((q + 0.5) * (y1 - y0)) / rzedy, 0)); dodaj(siatka(mergeGeometries(geo), mat), x, 0, z); };
+  const kolce = (x, z, y0, y1, r, dl, mat, rzedy, wKole) => { const igla = new THREE.CylinderGeometry(0.05, 0.09, dl, LEKKO ? 3 : 5, 1, LEKKO).rotateZ(-Math.PI / 2).translate(r + dl / 2, 0, 0), geo = []; for (let q = 0; q < rzedy; q++) for (let i = 0; i < wKole; i++) geo.push(igla.clone().rotateY(((i + (q % 2) / 2) / wKole) * Math.PI * 2).translate(0, y0 + ((q + 0.5) * (y1 - y0)) / rzedy, 0)); dodaj(siatka(mergeGeometries(geo), mat), x, 0, z); };
   TOR.filary.forEach(([x, z, h, rodzaj], nr) => {
     if (rodzaj === 'szczotka') {
       const g0 = h * 0.42, m = obrecze[nr % 4]; dodaj(siatka(new THREE.LatheGeometry([v2(0, 0), v2(2.3, 0), v2(2.4, 0.8), v2(1.3, 2), v2(1.15, g0 * 0.5), v2(1.5, g0 * 0.8), v2(1.1, g0), v2(0, g0)], 32), m), x, 0, z);
@@ -131,7 +132,7 @@ export function zbudujLazienke(tekstury, obrazek) {
     for (let i = 0; i < ile; i++) {
       const b = (i + nr) % 4; dodaj(siatka(new THREE.CylinderGeometry(2, 2, d - 0.5, 32), walkiMat[b]), x, (i + 0.5) * d, z);
       for (const s of [0.35, d - 0.35]) dodaj(siatka(new THREE.TorusGeometry(2, 0.3, 10, 32).rotateX(Math.PI / 2), obrecze[b]), x, i * d + s, z);
-      kolce(x, z, i * d + 0.7, (i + 1) * d - 0.7, 1.95, 0.4, wloski, 6, 16);
+      kolce(x, z, i * d + 0.7, (i + 1) * d - 0.7, 1.95, 0.4, wloski, LEKKO ? 4 : 6, LEKKO ? 11 : 16);
       if (i) { const s = siatka(new THREE.CapsuleGeometry(0.32, 2.4, 6, 12), obrecze[(b + 2) % 4]); dodaj(s, x + 2.35 * Math.cos(nr), i * d, z + 2.35 * Math.sin(nr)); } // a hairpin joins two rollers
     }
   });

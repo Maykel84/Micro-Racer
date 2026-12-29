@@ -24,6 +24,7 @@ import { utworzKamere } from './camera.js';
 import { T, przetlumaczStrone, tlumaczPlotna, nieprzetlumaczone } from './language.js';
 import { utworzTytul, OKRAZENIA } from './titlePage.js';
 import { utworzLadowanie } from './loading.js';
+import { utworzOkno } from './screenSize.js';
 import { LEKKO, OSZCZEDNIE, zaczynam, udaloSie, odchudz, utworzHoryzont } from './device.js';
 import { noweZawody, nowaKolejnosc, workPlansz } from './championship.js';
 
@@ -32,6 +33,8 @@ const plotno = $('gra'), ladowanie = utworzLadowanie($);
 
 // The player's choices are remembered in the browser. A preview without storage still works, it just remembers nothing.
 const pamiec = { daj(co) { try { return localStorage.getItem(co); } catch { return null; } }, zapisz(co, ile) { try { localStorage.setItem(co, ile); } catch { /* preview without storage */ } } };
+// On a small screen there is less time to react, so the whole game, rivals included, runs a little slower.
+const MALY = telefon(), TEMPO = 0.85, NAJMNIEJ = LEKKO ? 1.25 : 1; // NAJMNIEJ: the lowest sharpness (pixels per screen point)
 const PLANSZE = Object.keys(TORY).filter((n) => TORY[n].okrazenia); // race tracks, without the warm-up
 const nazwaToru = () => Object.keys(TORY).find((n) => TORY[n] === TOR);
 
@@ -75,12 +78,19 @@ async function start() {
   const efekty = utworzEfekty(scena), pylki = utworzPylki(scena);
   let grupa, rekwizyty, platki; const horyzont = utworzHoryzont();
   let wysoka = true; // high or low graphics
+  const zPylkami = () => (LEKKO ? !OSZCZEDNIE : wysoka) && !!TOR.swiatlo;
+  let zbedne = []; // materials of the previous track, released once the new one is ready, so that shared shaders stay
   async function zbudujTor() {
-    const nowa = await kuchnia.zbudujTor(); pylki.wlacz(wysoka && !!TOR.swiatlo);
+    if (LEKKO) { sprzatnij(); await new Promise((r) => { setTimeout(r, 60); }); } // a phone has no room for two tracks at once
+    const nowa = await kuchnia.zbudujTor(); pylki.wlacz(zPylkami());
     rekwizyty = zbudujRekwizyty(nowa, kuchnia.cien); platki = utworzPlatki(nowa);
-    if (grupa) { scena.remove(grupa); grupa.traverse((m) => { if (m.isInstancedMesh) m.dispose(); m.geometry?.dispose(); for (const x of [m.material ?? []].flat()) for (const t of Object.values(x)) if (t?.isTexture) t.dispose(); }); } // a texture that is still needed goes back to the graphics card by itself
-    grupa = nowa; scena.add(grupa); odchudz(grupa); horyzont.nowaPlansza(grupa);
+    sprzatnij(); grupa = nowa; scena.add(grupa); odchudz(grupa); horyzont.nowaPlansza(grupa);
   }
+  function sprzatnij() {
+    if (grupa) { scena.remove(grupa); grupa.traverse((m) => { if (m.isInstancedMesh) m.dispose(); m.geometry?.dispose(); for (const x of [m.material ?? []].flat()) for (const t of Object.values(x)) if (t?.isTexture) t.dispose(); zbedne.push(...[m.material ?? []].flat()); }); } // a texture that is still needed goes back to the graphics card by itself
+    grupa = null;
+  }
+  function zwolnijMaterialy() { const uzywane = new Set(); scena.traverse((m) => { for (const x of [m.material ?? []].flat()) uzywane.add(x); }); for (const m of new Set(zbedne)) if (!uzywane.has(m)) m.dispose(); zbedne = []; }
   await ladowanie.etap('Ustawiamy przeszkody…', 0.72);
   await zbudujTor();
   await ladowanie.etap('Polerujemy lakier…', 0.84);
@@ -140,6 +150,8 @@ async function start() {
 
   // Touch: after stopping, the brake waits a moment and then becomes reverse. The button says which one it is.
   let staloOd = 0;
+  // The thumb is less precise than keys: at full speed the wheels turn by a quarter less.
+  const lagodnyDotyk = (p, wejscie) => ({ ...wejscie, skret: wejscie.skret * (1 - 0.25 * Math.max(0, Math.min(1, (Math.abs(p.predkosc) - 35) / 40))) });
   function wstecznyDotykiem(p, wejscie, dt) {
     staloOd = p.predkosc > 2 ? 0 : staloOd + dt; const cofa = staloOd >= 0.3;
     wpisz('p-stop', cofa ? 'R' : T('Stop')); wpisz('predkosc-cm', `${Math.round(Math.abs(p.predkosc))}`); $('predkosc-r').hidden = p.predkosc > -2;
@@ -202,8 +214,9 @@ async function start() {
   const KROK = 1 / 60;
   let zapas = 0;
   function rusz(dt, wejscie) {
+    if (MALY) dt *= TEMPO;
     if (czeka && (wejscie.gaz || wejscie.hamulec || wejscie.skret || wejscie.reczny)) czeka = false;
-    if (ster.tryb === 'dotyk') wejscie = wstecznyDotykiem(swiat.p, wejscie, dt);
+    if (ster.tryb === 'dotyk') wejscie = lagodnyDotyk(swiat.p, wstecznyDotykiem(swiat.p, wejscie, dt));
     dt = Math.min(dt, 0.1); zapas = czeka ? 0 : zapas + dt;
     while (zapas >= KROK) {
       zapas -= KROK; dawne = zapamietaj();
@@ -301,14 +314,14 @@ async function start() {
   let nrKlatki = 0; renderer.shadowMap.autoUpdate = !LEKKO;
   const rysuj = (dt = 1 / 60) => { wykonczenie.glebia.auta = modele.filter((m) => m.cien).map((m) => m.auto); wykonczenie.glebia.dt = dt; wykonczenie.kolory.plansza(nazwaToru()); pylki.aktualizuj(dt, kamera, renderer.domElement.height); if (LEKKO) renderer.shadowMap.needsUpdate = (nrKlatki++ & 1) === 0; horyzont.aktualizuj(kamera); obraz.render(); }; // on phones shadows are redrawn every other frame
 
-  let poprzednio = 0, pauza = false, ostrosc = Math.min(2, Math.max(LEKKO ? 0.7 : 1, +pamiec.daj('ostrosc') || 2)), wolno = 0; // ostrosc drops by itself when the computer cannot keep up, and is remembered
+  let poprzednio = 0, pauza = false, ostrosc = Math.min(2, Math.max(NAJMNIEJ, +pamiec.daj(LEKKO ? 'ostrosc-tel' : 'ostrosc') || 2)), wolno = 0; // ostrosc drops by itself when the computer cannot keep up, and is remembered
   function rozmiar() {
-    const gestosc = Math.min(devicePixelRatio, LEKKO ? Math.min(OSZCZEDNIE ? 1 : wysoka ? 2 : 1.5, ostrosc) : wysoka ? ostrosc : 1), w = innerWidth, h = innerHeight;
+    const gestosc = Math.min(devicePixelRatio, LEKKO ? Math.min(OSZCZEDNIE ? 1.25 : 2, ostrosc) : wysoka ? ostrosc : 1), { w, h } = okno;
     renderer.setPixelRatio(gestosc); renderer.setSize(w, h, false);
-    obraz.setPixelRatio(gestosc); obraz.setSize(w, h);
+    obraz.setPixelRatio(gestosc); obraz.setSize(w, h); if (!wysoka) { poswiata.setSize(1, 1); wykonczenie.glebia.setSize(2, 2); } // effects that are off take no memory
     kamera.aspect = w / h; kamera.updateProjectionMatrix();
   }
-  addEventListener('resize', rozmiar); rozmiar();
+  const okno = utworzOkno(() => rozmiar()); rozmiar();
 
   // Paints the cars that have changed colour or owner since the last time.
   function pomaluj() {
@@ -332,20 +345,20 @@ async function start() {
       if (czasy.length === 24) { const typowy = czasy.slice(4).sort((a, b) => a - b)[10]; if (typowy > 24 && !document.hidden) zmniejszOstrosc(typowy); }
     }
   }
-  function zmniejszOstrosc(klatkaMs) { const teraz = Math.min(ostrosc, devicePixelRatio, LEKKO && !wysoka ? 1.5 : 2), najmniej = LEKKO ? 0.7 : 1; if (teraz <= najmniej) return; ostrosc = Math.max(najmniej, Math.min(teraz - 0.25, teraz * Math.sqrt(17 / klatkaMs))); pamiec.zapisz('ostrosc', ostrosc.toFixed(2)); wolno = 0; rozmiar(); }
+  function zmniejszOstrosc(klatkaMs) { const teraz = Math.min(ostrosc, devicePixelRatio, 2), najmniej = NAJMNIEJ; if (teraz <= najmniej) return; ostrosc = Math.max(najmniej, Math.min(teraz - 0.25, teraz * Math.sqrt(17 / klatkaMs))); pamiec.zapisz(LEKKO ? 'ostrosc-tel' : 'ostrosc', ostrosc.toFixed(2)); wolno = 0; rozmiar(); }
   let zmieniam = false, nrWyscigu = 0, jezykToru = document.documentElement.lang; pomaluj();
   // Loads a track if it differs from the current one or has writing in another language, and sets up a new race.
   const przejdz = async (nazwa) => {
     if (zmieniam) return;
-    zmieniam = true; dzwiek.pozaWyscigiem(); const jezyk = document.documentElement.lang, inny = nazwa !== nazwaToru() || jezyk !== jezykToru;
+    zmieniam = true; zaczynam(); dzwiek.pozaWyscigiem(); const jezyk = document.documentElement.lang, inny = nazwa !== nazwaToru() || jezyk !== jezykToru;
     try {
       ladowanie.pokaz(T(TORY[nazwa].nazwa), zawody ? T('Wyścig {0} z {1}', nrWyscigu + 1, zawody.kolejnosc.length) : naTytule() ? '' : T('Okrążenia: {0}', TORY[nazwa].okrazenia ?? 1));
       await new Promise((r) => { setTimeout(r, 30); });
       if (!zawody) losujRywali(); // in a championship the rivals stay the same
       ustawTor(nazwa); await Promise.all([...(naTytule() ? [modele[0]] : modele.slice(0, 4)).map(zaladuj), inny && kuchnia.przygotuj()]); modele.forEach(wstaw); kolejnosc(); pomaluj();
       if (inny) { await ladowanie.etap(T(TORY[nazwa].nazwa), 0.65); await zbudujTor(); jezykToru = jezyk; }
-      odNowa(); czeka = true; dzwiek.graj(naTytule() ? 'menu' : TOR.muzyka); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.85); await rozgrzej(); rekwizyty.poRozgrzewce(); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.95);
-      if (!naTest) await wyrownaj(); czeka = false; if (!zgubiony) ladowanie.ukryj();
+      odNowa(); czeka = true; dzwiek.graj(naTytule() ? 'menu' : TOR.muzyka); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.85); await rozgrzej(); zwolnijMaterialy(); rekwizyty.poRozgrzewce(); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.95);
+      if (!naTest) await wyrownaj(); czeka = false; if (!zgubiony) { ladowanie.ukryj(); udaloSie(); }
     } catch (blad) { console.error(blad); ladowanie.blad('Nie udało się wczytać toru. Odśwież stronę.'); }
     zmieniam = false; poprzednio = performance.now();
   };
@@ -384,7 +397,7 @@ async function start() {
   $('za-autkiem').onclick = kam.zaAutkiem;
   const podpiszJakosc = () => { $('jakosc').textContent = T(`Grafika: ${wysoka ? 'wysoka' : 'niska'}`); }; podpisy.push(podpiszJakosc); podpiszJakosc();
   const ustawJakosc = (tak) => {
-    wysoka = tak; wolno = 0; poswiata.enabled = wysoka; wykonczenie.jakosc(wysoka); pylki.wlacz(wysoka && !!TOR.swiatlo);
+    wysoka = tak; wolno = 0; poswiata.enabled = wysoka; wykonczenie.jakosc(wysoka); pylki.wlacz(zPylkami());
     podpiszJakosc();
     const { shadow } = kuchnia.slonce;
     shadow.mapSize.setScalar(LEKKO ? (OSZCZEDNIE ? 512 : wysoka ? 2048 : 1024) : wysoka ? 4096 : 1024); shadow.map?.dispose(); shadow.map = null;
@@ -419,7 +432,7 @@ async function start() {
   });
   let obrot = 0, tablicaZa;
   function kameraTytulowa(dt) {
-    obrot += dt; const { x, y, z } = autko.position, a = swiat.p.kat + 0.62 + 0.5 * Math.sin(obrot * 0.22), w = innerWidth, h = innerHeight, ramka = $('t-podglad').getBoundingClientRect(), wys = { autobus: 4.6, van: 3.6, terenowka: 3.7 }[wybor.auto] ?? 2.7;
+    obrot += dt; const { x, y, z } = autko.position, a = swiat.p.kat + 0.62 + 0.5 * Math.sin(obrot * 0.22), { w, h } = okno, ramka = $('t-podglad').getBoundingClientRect(), wys = { autobus: 4.6, van: 3.6, terenowka: 3.7 }[wybor.auto] ?? 2.7;
     if (kamera.fov !== 42) kamera.fov = 42;
     const naCm = h / (2 * Math.tan(0.3665)), d = THREE.MathUtils.clamp(Math.max(naCm * 8.2 / Math.max(120, ramka.width), naCm * (wys + 1.1) / Math.max(90, ramka.height)) + 2, 8, 26); // the whole car fits in the free place between the switches
     kamera.position.set(x + Math.sin(a) * d, y + d * (0.3 + 0.05 * Math.sin(obrot * 0.31)), z + Math.cos(a) * d); kamera.lookAt(x, y + wys * 0.45, z);

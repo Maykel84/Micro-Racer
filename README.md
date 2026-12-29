@@ -54,6 +54,7 @@ File names and comments are in English. Function and variable names, and the int
 | `src/titlePage.js`, `src/championship.js` | title page and championship |
 | `src/language.js`, `src/english.js` | language switch and English texts |
 | `src/controls.js` | keyboard, gamepad and touch input |
+| `src/screenSize.js` | keeps the picture and the touch buttons in the visible part of the screen |
 | `src/tracks/` | routes and obstacle layouts, one file per track |
 | `src/kitchen.js`, `src/bathroom.js`, `src/livingRoom.js`, `src/gym.js`, `src/playroom.js` | how each track looks |
 | `src/cars.js`, `src/carLights.js`, `src/carDetails.js` | cars, their lights and small parts |

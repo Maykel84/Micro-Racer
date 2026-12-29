@@ -3,6 +3,7 @@
 // and a bright worktop lights up the underside of a cabinet. Moving things, meaning the cars, use it too. tools/bake-light.js makes the files.
 import * as THREE from 'three';
 import { wczytajBufor } from './files.js';
+import { LEKKO } from './device.js';
 
 const pusta = () => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const swiatlo = {
@@ -22,6 +23,7 @@ export function plikSwiatla(nazwa) {
   return wczytane.get(nazwa);
 }
 export async function wczytajSwiatlo(nazwa, barwnosc = 0.6) {
+  if (LEKKO) for (const [n, plik] of wczytane) if (n !== nazwa) { wczytane.delete(n); plik.then((s) => { s.barwa.dispose(); s.strona.dispose(); }); } // a phone keeps the light of one room only
   swiatlo.swBarwnosc.value = barwnosc;
   if (!nazwa) { swiatlo.swSila.value = 0; return; }
   const { n, barwa, strona } = await plikSwiatla(nazwa);
