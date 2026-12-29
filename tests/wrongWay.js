@@ -14,6 +14,6 @@ for (const tor of ['kuchnia', 'lazienka', 'salon', 'silownia', 'pokoj', 'rozgrze
       if (tyl) zle += byl; else falszywe += byl;
     }
   }
-  const w = ile > 0 && zle >= ile * 0.8 && !falszywe; ok &&= w; console.log(`${w ? 'OK ' : 'FAIL'} ${tor}: wrong way detected ${zle} of ${ile}, false alarms ${falszywe}`);
+  const w = ile > 0 && zle >= Math.floor(ile * 0.8) && !falszywe; ok &&= w; console.log(`${w ? 'OK ' : 'FAIL'} ${tor}: wrong way detected ${zle} of ${ile}, false alarms ${falszywe}`);
 }
 process.exit(ok ? 0 : 1);

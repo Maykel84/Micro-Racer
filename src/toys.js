@@ -130,7 +130,7 @@ export function krokZabawek(s, zawodnicy, dt, zglos) {
 
 // After a lap of the leader: other fields on the board, another wall, soldiers and dominoes stand again, marbles return to the chute. Nothing grows under the wheels.
 function zmienPokoj(s, n, zawodnicy, zglos) {
-  n.zmiana = s.okrazenPrzezKogos; n.doMuru = n.doWojska = n.doKulek = n.doPol = n.doBasenu = n.doCiasta = true; zglos('zmianaPokoju');
+  n.zmiana = s.okrazenPrzezKogos; n.doMuru = n.doWojska = n.doKulek = n.doPol = n.doBasenu = true; zglos('zmianaPokoju');
 }
 const pusto = (zawodnicy, x, z, r) => zawodnicy.every(({ p }) => Math.hypot(p.x - x, p.z - z) > r);
 
@@ -254,15 +254,14 @@ function piaskownica(n, zawodnicy, dt) {
 // A fast car glides on top, a slow one sinks. Returns the resistance of the sand.
 export function grzeznie(p, dt) { const v = Math.hypot(p.vx, p.vz), cel = Math.max(0.1, Math.min(1, 1.15 - v / 75)), t = p.zapad ?? 0; p.zapad = t + (cel - t) * Math.min(1, (cel > t ? PIASEK.tonie : PIASEK.wynurza) * dt); return PIASEK.opor[0] + (PIASEK.opor[1] - PIASEK.opor[0]) * p.zapad; }
 
-// ---------- Play dough
+// ---------- Play dough. A figure keeps every dent for the whole race: later hits, also on the next laps, only damage it more, until it is a pancake that gets thinner and wider.
 export const FIGURKI = Object.keys(CIASTO.dl);
-const noweCiasto = (los) => { const kto = przetasuj(los, [...FIGURKI, FIGURKI[Math.floor(los() * FIGURKI.length)]]); return TOR.ciastolina.miejsca.map(([x, z], i) => ({ x: x + (los() - 0.5) * 5, z: z + (los() - 0.5) * 6, jaka: kto[i], barwa: Math.floor(los() * 6), r: CIASTO.r, dl: CIASTO.dl[kto[i]], kier: 0, kat: los() * 6.28, gnie: 0, cel: 0, skret: 0, skretCel: 0, plask: 0, plaskCel: 0, wgniecenia: [], urwane: 0, wersja: 0, od: -9 })); };
+const noweCiasto = (los) => { const kto = przetasuj(los, [...FIGURKI, FIGURKI[Math.floor(los() * FIGURKI.length)]]); return TOR.ciastolina.miejsca.map(([x, z], i) => ({ x: x + (los() - 0.5) * 5, z: z + (los() - 0.5) * 6, jaka: kto[i], barwa: Math.floor(los() * 6), r: CIASTO.r, dl: CIASTO.dl[kto[i]], kier: 0, kat: los() * 6.28, gnie: 0, cel: 0, skret: 0, skretCel: 0, plask: 0, plaskCel: 0, wgniecenia: [], rozjechane: 0, urwane: 0, wersja: 0, od: -9 })); };
 // How far a figure reaches at the height of the car: a standing one nowhere, a lying one over its full length.
 export const koniecCiasta = (c) => { const l = Math.min(c.dl - c.r, 4.5 / Math.max(0.05, Math.cos(c.gnie))) * Math.sin(c.gnie); return { x: c.x + Math.sin(c.kier) * l, z: c.z + Math.cos(c.kier) * l, l }; };
 function ciastolina(s, n, zawodnicy, dt, zglos) {
   const y = TOR.ciastolina.y; for (const { p } of zawodnicy) p.naCiescie = Math.max(0, (p.naCiescie ?? 0) - dt);
   const przytrzymaj = (z) => { const { p } = z; if (!(p.naCiescie > 0)) { p.vx *= CIASTO.trzyma; p.vz *= CIASTO.trzyma; zglos('ciasto', { sila: 25, stan: 'klei', x: p.x, y: p.y + 1, z: p.z }, z); } p.naCiescie = 0.14; }; // flattened dough grabs the wheels
-  if (n.doCiasta && zawodnicy.every(({ p }) => p.x < 560 || p.z < 640 || p.z > 900 || Math.abs(p.y - y) > 25)) { n.doCiasta = false; n.ciasto = noweCiasto(s.los); n.keski = []; }
   for (const k of n.keski) { // torn-off pieces: they roll for a moment, and under the wheels become small pancakes
     k.x += k.vx * dt; k.z += k.vz * dt; const t = Math.exp(-3.2 * dt); k.vx *= t; k.vz *= t; k.vy -= 260 * dt; k.h = Math.max(0, k.h + k.vy * dt); if (!k.h) k.vy = Math.abs(k.vy) > 20 ? -k.vy * 0.3 : 0; k.plask += (k.plaskCel - k.plask) * Math.min(1, 12 * dt);
     const m = TOR.ciastolina.mata; k.x = Math.max(m.x0 + 2, Math.min(m.x1 - 2, k.x)); k.z = Math.max(m.z0 + 2, Math.min(m.z1 - 2, k.z));
@@ -274,10 +273,10 @@ function ciastolina(s, n, zawodnicy, dt, zglos) {
     for (const z of zawodnicy) { const { p } = z; if (p.nietykalny || p.wLocie && p.y > y + 5 || Math.abs(p.y - y) > 7) continue;
       for (const os of kolaAutka(p)) {
         const t = Math.max(0, Math.min(e.l, (os.x - c.x) * ux + (os.z - c.z) * uz)), dx = os.x - c.x - ux * t, dz = os.z - c.z - uz * t, d = Math.hypot(dx, dz) || 1, w = r + PROMIEN - d; if (w <= 0) continue;
-        if (c.plask >= 1) { przytrzymaj(z); continue; } // you can drive over a pancake, but it sticks
+        if (c.plask >= 1) { if (n.czas - c.od > 0.8 && c.rozjechane < 4) { c.rozjechane++; c.wersja++; } c.od = n.czas; przytrzymaj(z); continue; } // you can drive over a pancake, but it sticks
         const nx = dx / d, nz = dz / d, u = odbij(p, os, nx, nz, Math.min(w, 1.4), 0, 0, c.gnie > 1.3 ? CIASTO.lezaca : CIASTO.zostaje); c.x -= nx * w * 0.12; c.z -= nz * w * 0.12; c.wersja++;
         if (u < CIASTO.prog || n.czas - c.od < 0.25) continue;
-        c.od = n.czas; const pcha = Math.atan2(-nx, -nz), gdzie = c.dl * Math.min(0.5, 2.5 / c.dl) + t; c.wgniecenia = [...c.wgniecenia.slice(-5), { s: gdzie, kat: Math.atan2(nx, nz), ile: Math.min(CIASTO.wgniata[2], CIASTO.wgniata[0] + u * CIASTO.wgniata[1]) }]; const strona = Math.sign(p.vx * nz - p.vz * nx) || (s.los() < 0.5 ? -1 : 1); c.skretCel = Math.max(-2.6, Math.min(2.6, c.skretCel + strona * u * CIASTO.skreca * miedzy(s.los, [0.6, 1.3])));
+        c.od = n.czas; const pcha = Math.atan2(-nx, -nz), gdzie = c.dl * Math.min(0.5, 2.5 / c.dl) + t; c.wgniecenia = [...c.wgniecenia.slice(-13), { s: gdzie, kat: Math.atan2(nx, nz), ile: Math.min(CIASTO.wgniata[2], CIASTO.wgniata[0] + u * CIASTO.wgniata[1]) }]; const strona = Math.sign(p.vx * nz - p.vz * nx) || (s.los() < 0.5 ? -1 : 1); c.skretCel = Math.max(-2.6, Math.min(2.6, c.skretCel + strona * u * CIASTO.skreca * miedzy(s.los, [0.6, 1.3])));
         if (c.gnie < 0.35) { const mocno = u > CIASTO.mocno; c.kier = pcha + (mocno ? strona * miedzy(s.los, [0.7, 1.3]) : (s.los() - 0.5) * 0.9); c.cel = mocno ? 1.571 : Math.min(1.571, c.cel + u * CIASTO.wygina * miedzy(s.los, [0.8, 1.3])); } // a hard hit lays the figure across at once
         else { const bok = Math.sin(pcha - c.kier); c.kier += bok * Math.min(0.9, u * 0.014) * Math.min(1, 0.35 + t / 8); c.cel = Math.min(1.571, c.cel + u * CIASTO.wygina); if (c.gnie > 1.3) c.plaskCel = Math.min(1, c.plaskCel + u * CIASTO.plaszczy + 0.22); }
         if (c.cel > 1.15) c.cel = 1.571; // bent far enough, it lies down under its own weight

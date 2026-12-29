@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { zbudujPuszki } from './crispCans.js';
 import { materialSera } from './cheese.js';
 import { TOR, PODLOGA, poziomRzeczy } from './track.js';
+import { LEKKO } from './device.js';
 
 export const siatka = (geo, mat, cien = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cien; m.receiveShadow = true; return m; };
 export const std = (color, roughness = 0.6, reszta = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...reszta });
@@ -259,15 +260,26 @@ export function zbudujMeble(tekstury, obrazek) {
 }
 
 // Merges fixed parts of the same material into one mesh. The graphics card then draws dozens of things instead of hundreds.
+// Phones draw materials that differ only in colour as one: the colour moves into the corners of the shape.
+// Several hundred separate objects per room become a few dozen, so every frame has far fewer drawing calls.
+const wspolne = new WeakMap(); // merged materials and what they were made from
+const wspolnyMaterial = (m, podpis) => { const w = Object.assign(m.clone(), { color: new THREE.Color('#ffffff'), vertexColors: true }); wspolne.set(w, podpis); return w; };
+function podpisMaterialu(m) {
+  if (wspolne.has(m)) return wspolne.get(m);
+  if (!LEKKO || !m.isMeshStandardMaterial || m.vertexColors || Object.hasOwn(m, 'onBeforeCompile') || Object.hasOwn(m, 'customProgramCacheKey') || (m.emissive.getHex() && m.emissiveIntensity)) return m.uuid;
+  return m.type + Object.entries(m).filter(([n]) => !['uuid', 'id', 'name', 'version', 'color', '_listeners'].includes(n)).map(([n, w]) => `${n}:${w?.isTexture ? w.uuid : w?.isColor ? w.getHex() : typeof w === 'object' ? JSON.stringify(w) : w}`).join('|');
+}
 export function scal(g) {
   const grupy = new Map(), reszta = new THREE.Group(); g.updateMatrixWorld(true);
   g.traverse((m) => {
     if (!m.isMesh) return;
-    if (m.isInstancedMesh || Array.isArray(m.material) || m.material.transparent || m.material.vertexColors) { m.matrixWorld.decompose(m.position, m.quaternion, m.scale); reszta.userData[m.uuid] = m; return; }
+    if (m.isInstancedMesh || Array.isArray(m.material) || m.material.transparent || (m.material.vertexColors && !wspolne.has(m.material))) { m.matrixWorld.decompose(m.position, m.quaternion, m.scale); reszta.userData[m.uuid] = m; return; }
     const geo = m.geometry.clone(); if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]); // shared corners are stored once
     geo.applyMatrix4(m.matrixWorld); geo.clearGroups(); geo.morphAttributes = {}; if (m.matrixWorld.determinant() < 0) { const i = geo.index.array; for (let k = 0; k < i.length; k += 3) [i[k], i[k + 1]] = [i[k + 1], i[k]]; } // a mirrored part keeps its outer side outside
-    for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
-    const klucz = `${m.material.uuid} ${m.castShadow} ${m.receiveShadow}`; if (!grupy.has(klucz)) grupy.set(klucz, { mat: m.material, cien: m.castShadow, odbiera: m.receiveShadow, geo: [] }); grupy.get(klucz).geo.push(geo);
+    for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n) && !(n === 'color' && wspolne.has(m.material))) geo.deleteAttribute(n);
+    const podpis = podpisMaterialu(m.material), klucz = `${podpis} ${m.castShadow} ${m.receiveShadow}`;
+    if (podpis !== m.material.uuid && !wspolne.has(m.material)) { const { r, g: zielen, b } = m.material.color, ile = geo.attributes.position.count, w = new Uint16Array(ile * 4), k = [r, zielen, b, 1].map((x) => Math.round(Math.min(1, x) * 65535)); for (let i = 0; i < ile; i++) w.set(k, i * 4); geo.setAttribute('color', new THREE.BufferAttribute(w, 4, true)); }
+    if (!grupy.has(klucz)) grupy.set(klucz, { mat: podpis === m.material.uuid || wspolne.has(m.material) ? m.material : wspolnyMaterial(m.material, podpis), cien: m.castShadow, odbiera: m.receiveShadow, geo: [] }); grupy.get(klucz).geo.push(geo);
   });
   for (const m of Object.values(reszta.userData)) reszta.add(m); reszta.userData = {};
   for (const { mat, cien, odbiera, geo } of grupy.values()) { const m = new THREE.Mesh(mergeGeometries(geo), mat); m.geometry.userData.scalona = true; m.castShadow = cien; m.receiveShadow = odbiera; reszta.add(m); }

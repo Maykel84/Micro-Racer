@@ -126,7 +126,10 @@ export function zderzenia(p) {
     const wzdluz = k.typ === 'mebel' && Math.abs(Math.sin(p.kat) * nx + Math.cos(p.kat) * nz) < LUZ_NA_BOKU;
     if (wzdluz) uderzenie = Math.max(uderzenie, otrzyj(p, { kat: Math.atan2(nx, nz) + Math.PI / 2 }, nx, nz, wejscie));
     else if (k.typ === 'barierka') uderzenie = Math.max(uderzenie, otrzyj(p, k, nx, nz, wejscie));
-    else uderzenie = Math.max(uderzenie, odbij(p, os, nx, nz, wejscie));
+    else if (k.miekkie) { // fabric: it stops the car like a cushion, without throwing it back or making a bang
+      const u = odbij(p, os, nx, nz, wejscie, 0, 0, 1); p.vx *= 0.93; p.vz *= 0.93; p.obrot *= 0.7;
+      if (u > 5) p.wTkanine = { nr: k.miekkie - 1, sila: u, kat: Math.atan2(-nx, -nz) };
+    } else uderzenie = Math.max(uderzenie, odbij(p, os, nx, nz, wejscie));
   }
   return uderzenie;
 }
@@ -245,6 +248,10 @@ function naMeblu(r, x, z, zapas) {
   return { x: w(x, m.x, m.a), z: w(z, m.z, m.b) };
 }
 
+// Bottles, glasses, mugs and vases: [mass, length]. A standing one takes speed from the car, a lying one still blocks over its whole length and has to be pushed away.
+const NACZYNIA = { szampon: [1.25, 12.5], odzywka: [1.25, 12.5], szklanka: [0.8, 9.6], kubek: [0.8, 6.6], kakao: [0.9, 6.6], solniczka: [0.7, 6.6], wazon: [1, 11] }, PADA = 0.32;
+const czesciNaczynia = (r, dl, czas) => { const lezy = Math.min(1, (czas - r.od) / PADA) ** 2, kx = Math.sin(r.kierunek), kz = Math.cos(r.kierunek), koniec = dl - r.r * 0.8; return [0, 0.5, 1].map((t) => ({ x: r.x + kx * koniec * t * lezy, z: r.z + kz * koniec * t * lezy, r: r.r * 0.9 })); };
+
 // ciala: car wheels (with field p) and oranges. Returns a spill or crush event.
 export function krokRekwizytu(r, ciala, czas, dt) {
   if (r.typ === 'herbatnik') return krokCiastka(r, ciala, czas);
@@ -259,23 +266,28 @@ export function krokRekwizytu(r, ciala, czas, dt) {
     if (pod && r.y - pod.h < 0.6) { r.y = pod.h; r.vy = 0; } else { r.vy -= 180 * dt; r.y = Math.max(dnoPod(r.x, r.z), r.y + r.vy * dt); }
     const t = Math.exp(-3.2 * dt); r.vx *= t; r.vz *= t;
   }
+  const [masa, dlugosc] = NACZYNIA[r.typ] ?? [1, 6.6]; r.masa = masa;
   for (const c of ciala) {
     if (Math.abs(c.y - r.y) > 4) continue;
+    if (r.uderzony) {
+      for (const k of czesciNaczynia(r, dlugosc, czas)) {
+        const dx = c.x - k.x, dz = c.z - k.z, d = Math.hypot(dx, dz) || 1, w = k.r + c.r - d; if (w <= 0) continue;
+        const nx = dx / d, nz = dz / d, zbliza = -(c.vx * nx + c.vz * nz);
+        r.kierunek += Math.max(-0.06, Math.min(0.06, ((k.x - r.x) * nz - (k.z - r.z) * nx) * 0.006)) * Math.min(1, Math.abs(zbliza) / 20); // pushed at the end, it turns
+        if (c.p && w > 0.4) { c.p.x += nx * (w - 0.4) * 0.7; c.p.z += nz * (w - 0.4) * 0.7; } // the car never sinks into it
+        pchnij(r, c, nx, nz, w);
+      }
+      continue;
+    }
     const dx = c.x - r.x, dz = c.z - r.z, d = Math.hypot(dx, dz) || 1, wejscie = r.r + c.r - d;
     if (wejscie <= 0) continue;
     const v = Math.hypot(c.vx, c.vz);
-    if (r.uderzony && r.masa) { pchnij(r, c, dx / d, dz / d, wejscie); continue; }
-    if (r.uderzony) {
-      r.x -= (dx / d) * wejscie; r.z -= (dz / d) * wejscie;
-      r.vx = Math.max(-60, Math.min(60, r.vx - (dx / d) * 6)); r.vz = Math.max(-60, Math.min(60, r.vz - (dz / d) * 6));
-      continue;
-    }
     if (c.p && v < 14) { odbij(c.p, c, dx / d, dz / d, wejscie); continue; }
     r.uderzony = true; r.od = czas;
     const sx = -dx / d * 0.5 + c.vx / v * 0.5, sz = -dz / d * 0.5 + c.vz / v * 0.5, dl = Math.hypot(sx, sz) || 1;
     r.kierunek = Math.atan2(sx / dl, sz / dl);
-    r.vx = (sx / dl) * v * 0.55; r.vz = (sz / dl) * v * 0.55;
-    if (c.p) { c.p.vx *= 0.82; c.p.vz *= 0.82; }
+    const zostaje = 1 / (1 + RZECZ * 1.6 * masa); r.vx = (sx / dl) * v * 0.72; r.vz = (sz / dl) * v * 0.72;
+    if (c.p) { c.p.vx *= zostaje; c.p.vz *= zostaje; c.p.x += (dx / d) * Math.min(1, wejscie); c.p.z += (dz / d) * Math.min(1, wejscie); }
     const co = ROZLANIE[r.typ];
     const plama = { ...co, y: r.y, ...naMeblu(r, r.x + (sx / dl) * co.dalej, r.z + (sz / dl) * co.dalej, co.rx), kat: r.kierunek - Math.PI / 2, od: czas + (r.typ === 'solniczka' ? 0.12 : 0.22), nowa: true };
     if (r.typ !== 'solniczka') plama.zrodlo = { x: r.x + (sx / dl) * 5, z: r.z + (sz / dl) * 5 }; // the liquid flows from here

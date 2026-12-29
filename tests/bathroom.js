@@ -58,4 +58,15 @@ const TRAFIA = () => 0, WYRZUCA = () => 0.99;
   const sucho = zakret({}, 1), mydlo = zakret({ mydlo: 1 }, 0.28), olej = zakret({ olej: 1 }, 0.2), spacja = zakret({ mydlo: 1 }, 0.28, 1), ile = (sucho - mydlo) / (sucho - olej);
   sprawdz('soap like ice', ile > 0.68 && ile < 0.85 && spacja > mydlo, `turn: dry ${sucho.toFixed(0)}°, soap ${mydlo.toFixed(0)}° (with space ${spacja.toFixed(0)}°), oil ${olej.toFixed(0)}° | ${(100 * ile).toFixed(0)}% of the oil slide`);
 }
+for (const [i, r] of REKWIZYTY.filter((q) => ['szampon', 'odzywka', 'kubek'].includes(q.typ)).entries()) { // bottles and the mug: they take speed, and even lying down the car never drives into them
+  let zostalo = 99, najglebiej = 0, dalej = 0;
+  for (const kat of [0, 1.57, 3.14, 4.71]) { const s = nowySwiat(), q = s.rekwizyty.find((w) => w.x === r.x && w.z === r.z); auto(s, r.x - 14 * Math.sin(kat), r.z - 14 * Math.cos(kat), r.y, kat, 60); let po = null;
+    jedz(s, 1.6, GAZ, () => { if (!q.uderzony) return; po ??= Math.hypot(s.p.vx, s.p.vz); const dl = r.typ === 'kubek' ? 5 : 10; if (s.czas - q.od < 0.35 || s.p.wLocie || Math.abs(s.p.y - q.y) > 2) return; for (const t of [0, 0.5, 1]) { const dx = q.x + Math.sin(q.kierunek) * dl * t - s.p.x, dz = q.z + Math.cos(q.kierunek) * dl * t - s.p.z, c = Math.cos(s.p.kat), n = Math.sin(s.p.kat); najglebiej = Math.max(najglebiej, Math.min(1.75 - Math.abs(dx * c - dz * n), 4.1 - Math.abs(dx * n + dz * c))); } });
+    if (po !== null) zostalo = Math.min(zostalo, po); dalej = Math.max(dalej, Math.hypot(q.x - r.x, q.z - r.z)); }
+  sprawdz(`${r.typ} ${i + 1} resists and can be pushed`, zostalo < 50 && zostalo > 25 && dalej > 8 && najglebiej < 0.3, `after the hit ${zostalo.toFixed(0)} of 60 cm/s, moved ${dalej.toFixed(0)} cm, its axis inside the car ${najglebiej.toFixed(1)} cm`);
+}
+{ // laundry stops the car softly
+  let odbicie = 0, wolno = 0, prob = 0; for (const [, x, z, , r] of TOR.ubrania) for (const kat of [0, 1.57, 3.14, 4.71]) { const s = nowySwiat(); auto(s, x - (r + 12) * Math.sin(kat), z - (r + 12) * Math.cos(kat), 0, kat, 60); let trafil = false, cofa = 0, min = 99; const z2 = jedz(s, 0.9, NIC, () => { if (s.pranie.some(Boolean)) trafil = true; if (trafil) { cofa = Math.min(cofa, s.p.vx * Math.sin(kat) + s.p.vz * Math.cos(kat)); min = Math.min(min, s.p.predkosc); } }); if (!trafil || z2.some((e) => ['rozlanie', 'powrot', 'uderzenie'].includes(e.typ))) continue; prob++; odbicie = Math.min(odbicie, cofa); if (min < 25) wolno++; }
+  sprawdz('laundry stops softly', prob > 15 && odbicie > -4 && wolno > prob * 0.6, `hits ${prob}, stopped or nearly ${wolno}, strongest bounce back ${(-odbicie).toFixed(1)} cm/s`);
+}
 process.exit(ok ? 0 : 1);

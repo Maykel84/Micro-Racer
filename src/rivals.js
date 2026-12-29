@@ -5,15 +5,24 @@ import { kierowca } from './driver.js';
 // tempa: share of the player's top speed, dealt randomly among the rivals. zakrety: what share of the safe speed they keep in bends.
 // coIle and dlugosc: seconds between mistakes and how long a mistake lasts.
 // szybciej: how much faster the rivals are than the given paces, drawn for each. powrot: seconds after a missed gate. chmura: seconds after a fall.
-// czekaja: a rival slows down by this much for every gate of lead above the allowed one, but no lower than "najmniej".
-// goni: a rival behind speeds up, so it can catch up, but no more than to "najwiecej".
+// czekaja: a rival slows down by "naBramke" for every gate of lead above the allowed one, but no lower than "najmniej", and never right in front of the player.
 // The allowed lead shrinks from "start" to "meta", so near the end the player has someone to overtake.
+// goni: rivals behind the player speed up on straights by "naBramke" for every gate they are behind (more than "od" gates), up to "najwiecej".
+// pierwszy: the same for the rival directly behind the player, who chases the hardest. When the player overtakes the next one, this role passes to that one.
+// ustepuje: after how many seconds of driving just in front of the player a rival moves aside. utkniecie: how soon a rival that got stuck returns to the track.
 // blisko: after a fall the player returns just before the spot, not to the last gate. spycha: how often a rival beside the player aims at them.
 export const POZIOMY = {
-  latwy: { nazwa: 'Łatwy', tempa: [0.62, 0.7, 0.78], zakrety: 0.84, brawura: 0.7, coIle: [3, 6], dlugosc: [0.4, 0.9], powrot: 3, chmura: 0.7, czekaja: { naBramke: 0.25, najmniej: 0.5, start: 1, meta: -2.5 }, goni: { naBramke: 0.08, najwiecej: 1.15 }, blisko: true, spycha: 0 },
-  normalny: { nazwa: 'Normalny', tempa: [0.8, 0.85, 0.9], zakrety: 0.94, brawura: 0.75, coIle: [5, 11], dlugosc: [0.3, 0.7], powrot: 5, chmura: 1.1, spycha: 0.15 },
-  trudny: { nazwa: 'Trudny', tempa: [0.8, 0.85, 0.9], szybciej: [0.05, 0.07], zakrety: 1, brawura: 0.78, coIle: [6, 13], dlugosc: [0.3, 0.6], powrot: 5, chmura: 1.1, spycha: 0.6 },
+  latwy: { nazwa: 'Łatwy', tempa: [0.55, 0.62, 0.7], zakrety: 0.84, brawura: 0.7, coIle: [3, 6], dlugosc: [0.3, 0.7], powrot: 3, chmura: 0.7, czekaja: { naBramke: 0.1, najmniej: 0.65, start: 1, meta: -1 }, goni: { od: 0.7, naBramke: 0.06, najwiecej: 1.07 }, ustepuje: 1.2, utkniecie: 2.5, blisko: true, spycha: 0 },
+  normalny: { nazwa: 'Normalny', tempa: [0.75, 0.8, 0.85], zakrety: 0.94, brawura: 0.75, coIle: [5, 11], dlugosc: [0.3, 0.7], powrot: 4, chmura: 1.1, goni: { od: 0, naBramke: 0.1, najwiecej: 1.1 }, spycha: 0.15 },
+  trudny: { nazwa: 'Trudny', tempa: [0.8, 0.85, 0.9], szybciej: [0.05, 0.07], zakrety: 1, brawura: 0.78, coIle: [6, 13], dlugosc: [0.3, 0.6], powrot: 5, chmura: 1.1, goni: { od: 0, naBramke: 0.04, najwiecej: 1.04 }, pierwszy: { od: 0, naBramke: 0.3, najwiecej: 1.1 }, spycha: 0.6 },
 };
+
+// How much faster or slower than its own pace a rival drives now. przewaga = gates ahead of the player (negative = behind), ulamek = how much of the race
+// the player has done, zaraz = it is the first one behind the player, blisko = it is within sight of the player.
+export function tempoWzgledem({ czekaja, goni, pierwszy }, { przewaga, ulamek, zaraz, blisko }) {
+  if (przewaga > 0) { if (!czekaja || blisko) return 1; const wolno = czekaja.start + (czekaja.meta - czekaja.start) * ulamek; return Math.max(czekaja.najmniej, Math.min(1, 1 - czekaja.naBramke * (przewaga - wolno))); }
+  const g = (zaraz && pierwszy) || goni; return g ? Math.min(g.najwiecej, 1 + g.naBramke * Math.max(0, -przewaga - g.od)) : 1;
+}
 // All cars in the game. The player picks one and the others drive as rivals.
 export const SKLAD = [
   { imie: 'Sportowe', auto: 'sportowe', kolor: '#a5090f' },
@@ -27,7 +36,7 @@ const BLEDY = ['gapiSie', 'zaSzybko', 'wLewo', 'wPrawo', 'zwalnia'];
 
 export function noweSterowanie(poziom, tempo, los) {
   const z = ([a, b]) => a + (b - a) * los(), jedz = kierowca(poziom.brawura, tempo, poziom.zakrety);
-  let doBledu = z(poziom.coIle), blad = null, pas = 0, celPas = (los() - 0.5) * 6, doZmiany = 0, atak = 0, czekaNaKlape = true, petla = Math.floor(los() * 2);
+  let doBledu = z(poziom.coIle), blad = null, pas = 0, celPas = (los() - 0.5) * 6, doZmiany = 0, atak = 0, zaslania = 0, czekaNaKlape = true, petla = Math.floor(los() * 2);
   return (p, dt, plamy, { zwolnij = 1, gracz = null, klapa = null, rolki = [], auta = [], stoj = false } = {}) => {
     if (stoj) return { gaz: 0, hamulec: p.predkosc > 2 ? 1 : 0, skret: 0, reczny: 0 };
     doBledu -= dt;
@@ -35,6 +44,7 @@ export function noweSterowanie(poziom, tempo, los) {
     if ((doZmiany -= dt) <= 0) { doZmiany = 0.2; celPas = wybierzPas(p, celPas, plamy, los, rolki, auta); }
     atak = Math.max(0, atak - dt);
     if (poziom.spycha && gracz) { const g = obokNiego(p, gracz); if (g !== null && !atak && los() < poziom.spycha * dt * 2) atak = 0.7; if (g !== null && atak) celPas = pas + Math.sign(g) * 5; }
+    if (poziom.ustepuje && gracz) { const g = tuzZa(p, gracz); zaslania = g === null ? 0 : zaslania + dt; if (zaslania > poziom.ustepuje) celPas = Math.max(-5, Math.min(5, pas - (Math.sign(g) || 1) * 4)); } // lets the player through
     pas += Math.max(-9 * dt, Math.min(9 * dt, celPas - pas));
     if (klapa === null) czekaNaKlape = los() < 0.8; // sometimes it daydreams and falls into the bin
     else if (TOR.klapa && czekaNaKlape && klapa > KLAPA_BLISKO && przedKlapa(p, TOR.klapa)) return { gaz: 0, hamulec: p.predkosc > 2 ? 1 : 0, skret: 0, reczny: 0 };
@@ -53,6 +63,13 @@ function obokNiego(p, g) {
   if (g.upadek || g.nietykalny || g.wLocie || p.rura || Math.abs(g.y - p.y) > 2) return null;
   const dx = g.x - p.x, dz = g.z - p.z, s = Math.sin(p.kat), c = Math.cos(p.kat), wprzod = dx * s + dz * c, wBok = dx * c - dz * s;
   return Math.abs(wprzod) < 8 && Math.abs(wBok) < 13 ? wBok : null;
+}
+
+// The same for a player who drives right behind the rival's back.
+function tuzZa(p, g) {
+  if (g.upadek || g.wLocie || p.rura || Math.abs(g.y - p.y) > 2) return null;
+  const dx = g.x - p.x, dz = g.z - p.z, s = Math.sin(p.kat), c = Math.cos(p.kat), wprzod = dx * s + dz * c, wBok = dx * c - dz * s;
+  return wprzod < 0 && wprzod > -26 && Math.abs(wBok) < 5 ? wBok : null;
 }
 
 // Stays in its lane unless oil or an object is just ahead. Then it looks for free space beside it.

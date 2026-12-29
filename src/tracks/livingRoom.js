@@ -42,11 +42,11 @@ export default {
     { typ: 'ksiazki', x: 395, z: 38, kat: PRAWO, a: 24, b: 62, y: RTV, y1: 70 }, { typ: 'otwarta', x: 440, z: 38, kat: PRAWO, a: 30, b: 32, y: 70, gr: 5 }, { typ: 'ksiazki', x: 482, z: 38, kat: PRAWO, a: 24, b: 54, y: 70, y1: ATLASY },
     { typ: 'koc', x: 530, z: 320, kat: 0, a: 32, b: 74, y: PARAPET, y1: OPARCIE }, { typ: 'koc', grubo: 40, x: 490, z: 404, kat: LEWO, a: 32, b: 44, y: OPARCIE, y1: SOFA }, { typ: 'koc', x: 452, z: 287.5, kat: TYL, a: 28, b: 107, y: SOFA, y1: 0 },
     { typ: 'magazyny', grubo: 5.6, x: 380, z: 289, kat: 0, a: 25, b: 114, y: 0, y1: SOFA },
-    { typ: 'poduszka', x: 340, z: 398, kat: LEWO, a: 36, b: 32, y: SOFA, y1: SOFA + 9 }, // you jump off the cushion
+    { typ: 'poduszka', x: 340, z: 398, kat: LEWO, a: 36, b: 32, y: SOFA, y1: SOFA + 9, grubo: 14 }, // you jump off the cushion
     // a jump of books lying open, with two tunnels below
     { typ: 'skocznia', grubo: 6.4, x: 387.5, z: 122, kat: LEWO, a: 30, b: 55, y: 0, y1: 17 }, Z('pomost', 304, 360, 107, 137, 17, { gr: 2 }), { typ: 'skocznia', x: 293, z: 122, kat: LEWO, a: 30, b: 22, y: 17, y1: 21 },
     { typ: 'deskorolka', x: 196, z: 309, kat: TYL, a: 23, b: 78, y: SOFA, y1: STOLIK }, { typ: 'snowboard', x: 121, z: 190, kat: LEWO, a: 27, b: 92, y: STOLIK, y1: REGAL + 0.1 },
-    { typ: 'schody', x: 15, z: 267, kat: TYL, a: 30, b: 46, y: REGAL, y1: 57 }, Z('stopien', 0, 30, 223, 245, 57, { gr: 12 }), { typ: 'schody', x: 15, z: 201.5, kat: TYL, a: 30, b: 45, y: 57, y1: 69 }, Z('stopien', 0, 30, 164, 180, 69, { gr: 24 }), { typ: 'schody', x: 15, z: 147.5, kat: TYL, a: 30, b: 35, y: 69, y1: KOMODA },
+    { typ: 'schody', x: 15, z: 267, kat: TYL, a: 30, b: 46, y: REGAL, y1: 57, grubo: 40 }, Z('stopien', 0, 30, 223, 245, 57, { gr: 12 }), { typ: 'schody', x: 15, z: 201.5, kat: TYL, a: 30, b: 45, y: 57, y1: 69, grubo: 40 }, Z('stopien', 0, 30, 164, 180, 69, { gr: 24 }), { typ: 'schody', x: 15, z: 147.5, kat: TYL, a: 30, b: 35, y: 69, y1: KOMODA, grubo: 40 },
   ],
   sciany: [{ x: 275, z: -2, a: 580, b: 4 }, { x: -2, z: 225, a: 4, b: 480 }, { x: 552, z: 225, a: 4, b: 480 }, { x: 275, z: 452, a: 580, b: 4 }],
 

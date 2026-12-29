@@ -42,6 +42,10 @@ for (const nr of [0, 1, 2]) { // the train whistles earlier and pushes away a ca
   const s = swiat(), c = s.niespodzianki.ciasto[2]; let faza = [], przeszlo = false; for (let i = 0; i < 9; i++) { auto(s, c.x, c.z + 22, 36, Math.PI, 75); const z = jedz(s, i < 4 ? 0.5 : 1.4, GAZ); for (const e of z) if (e.typ === 'ciasto') faza.push(e.stan); if (s.p.z < c.z - 6) przeszlo = i; }
   sprawdz('ciastolina', faza[0] === 'gnie' || faza[0] === 'lezy', faza.join(' ')); sprawdz('  flat in the end and passable', faza.includes('placek') && przeszlo !== false, `passed on try ${przeszlo}. razem`);
 }
+{ // the figures stay as they were left, also on the next lap, and every pass makes them worse
+  const s = swiat(), c = s.niespodzianki.ciasto[2], uderz = () => { auto(s, c.x, c.z + 22, 36, Math.PI, 75); jedz(s, 0.5); auto(s, 100, 300, 0, 0, 0); jedz(s, 1, NIC); }; uderz(); const stan = () => [c.gnie, c.plask, c.rozjechane, c.wgniecenia.length].map((x) => +x.toFixed(2)).join('/'), a = stan(); s.okrazenie = 2; auto(s, 700, 420, 0, 0, 0); jedz(s, 6, NIC); const b = stan(), ten = s.niespodzianki.ciasto[2] === c; for (let i = 0; i < 6; i++) uderz();
+  sprawdz('play dough keeps its shape', a === b && ten && c.plask === 1 && c.rozjechane > 0, `after a hit ${a}, a lap later ${b}, after 6 more ${stan()}`);
+}
 { // sandbox: slower driving, but nobody stays in the sand, even after stopping
   let najgorzej = 0; for (const [dx, v] of [[0, 80], [12, 60], [-14, 0], [6, 0], [-4, 20]]) { const s = swiat(); auto(s, 100 + dx, 560, 36, 0, v); if (!v) jedz(s, 2.5, NIC); let t = 0; for (; t < 12 && s.p.z < 676; t += 1 / 60) jedz(s, 1 / 60, GAZ); najgorzej = Math.max(najgorzej, t); }
   sprawdz('piaskownica', najgorzej > 2 && najgorzej < 7, `slowest pass ${najgorzej.toFixed(1)} s`);

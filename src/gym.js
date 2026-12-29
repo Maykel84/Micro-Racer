@@ -175,7 +175,7 @@ function zakret(g, b) {
   const zrob = (p, i, u, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(u ?? new Array((p.length / 3) * 2).fill(0), 2)); geo.setIndex(i); geo.computeVertexNormals(); g.add(siatka(geo, mat)); };
   zrob(poz, idx, uv, std('#ffffff', 0.85, { map: tex, side: THREE.DoubleSide })); zrob(bok, bidx, null, std('#1c5f9f', 0.85, { side: THREE.DoubleSide }));
   const talerz = talerzGeo(7.5, 2.4).translate(0, -1.2, 0).rotateZ(Math.PI / 2), n = Math.round((b.kat * 91) / 14);
-  for (let i = 0; i <= n; i++) { const a = b.od + (b.kat * (i + 0.02)) / (n + 0.04), w = naBandzie(b, b.x + Math.cos(a) * 90, b.z + Math.sin(a) * 90), m = siatka(talerz, farba(BARWY[(i * 5 + 1) % 6])); m.position.set(b.x + Math.cos(a) * 91.2, (w.h || 0) + 7, b.z + Math.sin(a) * 91.2); m.rotation.y = -a; g.add(m); }
+  for (let i = 0; i <= n; i++) { const a = b.od + 0.085 + ((b.kat - 0.17) * i) / n, w = naBandzie(b, b.x + Math.cos(a) * 90, b.z + Math.sin(a) * 90), m = siatka(talerz, farba(BARWY[(i * 5 + 1) % 6])); m.position.set(b.x + Math.cos(a) * 91.2, (w.h || 0) + 7, b.z + Math.sin(a) * 91.2); m.rotation.y = -a; g.add(m); }
   const podpora = talerzGeo(1, 0.26).rotateZ(-Math.PI / 2), ileP = Math.round((b.kat * 93) / 12.5); // geometry of radius 1, scaled to the height of the edge
   for (let i = 0; i <= ileP; i++) { const a = b.od + (b.kat * (i + 0.3)) / (ileP + 0.6), h = naBandzie(b, b.x + Math.cos(a) * 91.9, b.z + Math.sin(a) * 91.9).h || 0; if (h < 3) continue; const r = h / 2 - 0.1, m = siatka(podpora, farba(BARWY[(i * 2 + 1) % 6])); m.scale.set(2.2, r, r); m.position.set(b.x + Math.cos(a) * 92.1, r, b.z + Math.sin(a) * 92.1); m.rotation.y = -a; g.add(m); }
 }
@@ -186,7 +186,7 @@ function porecze(g) {
   for (const [nr, b] of TOR.barierki.entries()) { if (b[0][3]) continue; let reszta = 0;
     for (let i = 1; i < b.length; i++) {
       const [xa, za, ya] = b[i - 1], [xb, zb, yb] = b[i], A = v(xa, ya + 3, za), B = v(xb, yb + 3, zb), dl = A.distanceTo(B); g.add(pret(A, B, 0.55, stal, 12)); const k = siatka(new THREE.SphereGeometry(0.95, 16, 12), stal); k.position.copy(B); g.add(k);
-      for (let d = 12 - reszta; d < dl; d += 24) { const p = A.clone().lerp(B, d / dl), q = B.clone().sub(A).normalize().multiplyScalar(4); g.add(pret(p.clone().sub(q), p.clone().add(q), 0.95, tuleje[(nr + Math.round(d / 24)) % 3], 14), pret(p.clone().setY(p.y - 3.1), p, 0.42, czarny, 8)); }
+      for (let d = 12 - reszta; d < dl; d += 24) { const p = A.clone().lerp(B, dl < 10 ? 0.5 : Math.max(4.6, Math.min(dl - 4.6, d)) / dl), /* a sleeve never sticks out past a bend */ q = B.clone().sub(A).normalize().multiplyScalar(4); g.add(pret(p.clone().sub(q), p.clone().add(q), 0.95, tuleje[(nr + Math.round(d / 24)) % 3], 14), pret(p.clone().setY(p.y - 3.1), p, 0.42, czarny, 8)); }
       reszta = (reszta + dl) % 24;
     }
   }

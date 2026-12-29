@@ -34,13 +34,13 @@ function bryla(jaka, barwa) {
 const bryly = {};
 
 function wygnij(c, spokojna, cel) {
-  const L = c.dl, g = Math.max(0.0001, c.gnie), s0 = Math.min(0.62, c.r / (0.64 * L)) * L, k = g / s0, sg = Math.sin(g), cg = Math.cos(g), ks = Math.sin(c.kier), kc = Math.cos(c.kier), a0 = Math.sin(c.kat), b0 = Math.cos(c.kat), sk = c.skret, f = c.plask, nizej = 1 - 0.86 * f;
+  const L = c.dl, g = Math.max(0.0001, c.gnie), s0 = Math.min(0.62, c.r / (0.64 * L)) * L, k = g / s0, sg = Math.sin(g), cg = Math.cos(g), ks = Math.sin(c.kier), kc = Math.cos(c.kier), a0 = Math.sin(c.kat), b0 = Math.cos(c.kat), sk = c.skret, f = c.plask, roz = c.rozjechane ?? 0, nizej = (1 - 0.86 * f) * (1 - 0.13 * roz);
   for (let i = 0; i < spokojna.length; i += 3) {
     const px = spokojna[i], s = spokojna[i + 1], pz = spokojna[i + 2]; const o = c.kat + sk * Math.min(1, Math.max(0, s / L)), so = sk ? Math.sin(o) : a0, co = sk ? Math.cos(o) : b0; let x = px * co + pz * so, z = pz * co - px * so; // the figure's rotation and a twist like a wrung cloth
     for (const w of c.wgniecenia) { const nx = Math.sin(w.kat), nz = Math.cos(w.kat), blisko = Math.exp(-(((s - w.s) / 2.7) ** 2) - ((x - nx * c.r) ** 2 + (z - nz * c.r) ** 2) / 9); x -= nx * w.ile * blisko; z -= nz * w.ile * blisko; }
     const u = x * ks + z * kc, w = x * kc - z * ks; let a = g, cu, cy;
     if (s < s0) { a = Math.max(0, k * s); cu = (1 - Math.cos(a)) / k; cy = s < 0 ? s : Math.sin(a) / k; } else { cu = (1 - cg) / k + (s - s0) * sg; cy = sg / k + (s - s0) * cg; }
-    const nu = (cu + u * Math.cos(a)) * (1 + 0.1 * f), ny = Math.max(0.04 + 0.02 * ((i / 3) % 7), (cy - u * Math.sin(a)) * nizej), nw = w * (1 + 0.7 * f);
+    const nu = (cu + u * Math.cos(a)) * (1 + 0.1 * f + 0.04 * roz), ny = Math.max(0.04 + 0.02 * ((i / 3) % 7), (cy - u * Math.sin(a)) * nizej), nw = w * (1 + 0.7 * f + 0.12 * roz);
     cel[i] = nu * ks + nw * kc; cel[i + 1] = ny; cel[i + 2] = nu * kc - nw * ks;
   }
 }

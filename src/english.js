@@ -5,7 +5,7 @@ export const ANGIELSKI = {
   'Twoje imię': 'Your name', 'Ty': 'You', 'Autko': 'Car', 'Kolor': 'Colour', 'Poziom': 'Level', 'Plansza': 'Track', 'Tryb gry': 'Game mode', 'Losowa': 'Random',
   'Sportowe': 'Sports car', 'Van': 'Van', 'Terenówka': 'Off-roader', 'Kombi': 'Estate', 'Kompakt': 'Compact', 'Autobus': 'School bus', 'KACZA SZKOŁA': 'DUCK SCHOOL', 'STOP': 'STOP', 'KWA SPORT': 'QUACK SPORT',
   'Czerwony': 'Red', 'Pomarańczowy': 'Orange', 'Żółty': 'Yellow', 'Zielony': 'Green', 'Turkusowy': 'Teal', 'Niebieski': 'Blue', 'Fioletowy': 'Purple',
-  'Łatwy': 'Easy', 'Normalny': 'Normal', 'Trudny': 'Hard', 'Rywale często się mylą i czekają na Ciebie': 'Rivals make many mistakes and wait for you', 'Rywale jadą do 90% Twojej prędkości': 'Rivals reach up to 90% of your speed', 'Rywale jadą szybciej i spychają z toru': 'Rivals drive faster and shove you off the track',
+  'Łatwy': 'Easy', 'Normalny': 'Normal', 'Trudny': 'Hard', 'Rywale jadą wolniej, często się mylą i czekają': 'Slower rivals that make mistakes and wait', 'Rywale gonią, gdy są z tyłu': 'Rivals speed up when they are behind', 'Wyprzedzony rywal walczy o pozycję i spycha': 'An overtaken rival fights back and shoves',
   'Kuchnia': 'Kitchen', 'Łazienka': 'Bathroom', 'Salon': 'Living room', 'Siłownia': 'Gym', 'Pokój zabaw': 'Playroom', 'Rozgrzewka': 'Warm-up',
   'Zacznij zawody': 'Start championship', 'Jedź!': 'Race!',
   // buttons and controls
@@ -16,6 +16,8 @@ export const ANGIELSKI = {
   '<b>Lewa gałka</b> skręt, <b>RT</b> lub <b>A</b> gaz, <b>LT</b> lub <b>B</b> hamulec, <b>X</b> hamulec ręczny, <b>Start</b> od nowa': '<b>Left stick</b> steer, <b>RT</b> or <b>A</b> gas, <b>LT</b> or <b>B</b> brake, <b>X</b> handbrake, <b>Start</b> restart',
   '<b>Lewy kciuk</b> skręca, <b>prawy</b> trzyma gaz i hamulce': '<b>Left thumb</b> steers, <b>right thumb</b> holds the gas and brakes',
   'Wczytuję tor…': 'Loading track…', 'Nie udało się wczytać toru. Odśwież stronę.': 'The track failed to load. Refresh the page.', 'Nie udało się uruchomić gry. Sprawdź, czy działa lokalny serwer i czy przeglądarka obsługuje WebGL 2.': 'The game failed to start. Check that the local server is running and that your browser supports WebGL 2.',
+  'Poprzednio gra się zatrzymała': 'The game stopped last time', 'Zrób zrzut ekranu i wyślij go nam. Tym razem grafika jest lżejsza.': 'Take a screenshot and send it to us. The graphics are lighter this time.',
+  'Skręt: łagodny': 'Steering: gentle', 'Skręt: średni': 'Steering: medium', 'Skręt: mocny': 'Steering: strong',
   // race and results
   '{0}. miejsce, okrążenie {1}/{2}': 'Position {0}, lap {1}/{2}', 'Okrążenie {0}': 'Lap {0}', 'Jedź do linii startu': 'Drive to the start line', 'Punkty {0}/{1}': 'Gates {0}/{1}', 'Najlepsze {0}': 'Best {0}', 'Okr.': 'Lap', 'Ostatnie': 'Last', 'Strata': 'Gap', 'lider': 'leader', 'START!': 'GO!',
   'Czas': 'Time', 'Najlepsze okr.': 'Best lap', 'jeszcze jedzie': 'still racing', 'Klasyfikacja wyścigu': 'Race standings', 'Klasyfikacja ogólna': 'Overall standings', 'Razem': 'Total', 'Ten wyścig': 'This race', 'Wyścig {0} z {1}: {2}': 'Race {0} of {1}: {2}',

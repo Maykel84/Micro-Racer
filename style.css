@@ -102,7 +102,7 @@ body.dotyk #dotyk { display: block; } body.dotyk #dotyk[hidden], body.dotyk #men
 /* Only the most important things on the screen. */
 body.dotyk.skromnie :is(#licznik, #licznik[class], #klasyfikacja, #w-punkty, #w-najlepszy) { display: none; }
 body.dotyk.skromnie #wyscig { background: none; padding: 0; text-shadow: 0 0 4px #000, 0 1px 2px #000; opacity: .9; } body.dotyk.skromnie #wyscig[class] { box-shadow: none; }
-#elementy { display: none; } body.dotyk #elementy { display: block; }
+#elementy, #czulosc { display: none; } body.dotyk :is(#elementy, #czulosc) { display: block; }
 .na-tytule #predkosc, body:has(#wyniki:not([hidden])) #predkosc, body.menu-otwarte #predkosc { display: none !important; }
 body.dotyk #menu { display: block; position: fixed; z-index: 3; right: var(--p); top: var(--g); height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: rgb(24 20 18 / .72); color: inherit; font: inherit; }
 body.dotyk.skromnie:not(.menu-otwarte) #menu { width: 44px; padding: 0; font-size: 0; background: rgb(24 20 18 / .3); } body.dotyk.skromnie:not(.menu-otwarte) #menu::before { content: '☰'; font-size: 19px; text-shadow: 0 0 3px #000; }
@@ -186,3 +186,8 @@ body.dotyk:has(#wyniki:not([hidden])) #dotyk { display: none; }
 #ogolna b { font-size: 1.15em; }
 
 @media (max-width: 700px) and (max-height: 520px) { body:not(.dotyk) #wyscig { top: 60px; padding: 6px 12px; } } /* small window: the time does not cover the standings */
+
+/* What happened when the previous loading did not finish, and the version number on the title page. */
+#raport { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100% - 40px)); padding: 16px 20px; border-radius: 16px; background: rgb(24 20 18 / .94); display: grid; gap: 10px; text-align: left; }
+#raport[hidden] { display: none; } #raport p { margin: 0; } #raport code { font-size: 13px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; } #raport button { justify-self: end; height: 44px; min-width: 88px; border: 0; border-radius: 22px; background: #ffc21a; color: #241c08; font: inherit; font-weight: 800; }
+#wersja { position: fixed; right: 10px; bottom: 6px; font-size: 11px; opacity: .55; pointer-events: none; }

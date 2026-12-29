@@ -9,7 +9,7 @@ const IKONY = {
   szybki: '<path d="M5 21V3h13l-3 4.5 3 4.5H5"/>',
   gracze: '<circle cx="8.5" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.5.8 4 2.7 4 5.5"/>',
 };
-const OPISY = { latwy: 'Rywale często się mylą i czekają na Ciebie', normalny: 'Rywale jadą do 90% Twojej prędkości', trudny: 'Rywale jadą szybciej i spychają z toru' };
+const OPISY = { latwy: 'Rywale jadą wolniej, często się mylą i czekają', normalny: 'Rywale gonią, gdy są z tyłu', trudny: 'Wyprzedzony rywal walczy o pozycję i spycha' };
 
 // wybor: { tryb, imie, auto, kolor, poziom, okrazenia, plansza }, changed in place. zmiana(co) is called after every choice.
 export function utworzTytul($, { wybor, auta, lakiery, poziomy, plansze, zmiana, start }) {

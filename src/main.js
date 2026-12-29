@@ -17,7 +17,7 @@ import { utworzObrotomierz } from './dials.js';
 import { utworzEfekty } from './effects.js';
 import { utworzPylki } from './dust.js';
 import { swiatlo } from './bakedLight.js';
-import { utworzSterowanie, ekranDotykowy, wPionie, telefon } from './controls.js';
+import { utworzSterowanie, CZULOSCI, ekranDotykowy, wPionie, telefon } from './controls.js';
 import { zbudujAutko, LAKIERY } from './cars.js';
 import { utworzBrud } from './screenSplashes.js';
 import { utworzKamere } from './camera.js';
@@ -25,7 +25,7 @@ import { T, przetlumaczStrone, tlumaczPlotna, nieprzetlumaczone } from './langua
 import { utworzTytul, OKRAZENIA } from './titlePage.js';
 import { utworzLadowanie } from './loading.js';
 import { utworzOkno } from './screenSize.js';
-import { LEKKO, OSZCZEDNIE, zaczynam, udaloSie, odchudz, utworzHoryzont } from './device.js';
+import { LEKKO, OSZCZEDNIE, WERSJA, zaczynam, udaloSie, krok, zapiszBlad, zapomnijRaport, dawnyRaport, odchudz, utworzHoryzont } from './device.js';
 import { noweZawody, nowaKolejnosc, workPlansz } from './championship.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,7 +54,7 @@ async function start() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scena = new THREE.Scene();
-  zaczynam(); plotno.addEventListener('webglcontextlost', (e) => { e.preventDefault(); zgubiony = true; ladowanie.blad('Telefonowi zabrakło pamięci. Odśwież stronę, a gra włączy lżejszą grafikę.'); $('ladowanie').classList.remove('gotowe'); zaczynam(); });
+  zaczynam(); krok('start', nazwaToru()); plotno.addEventListener('webglcontextlost', (e) => { e.preventDefault(); zgubiony = true; zapiszBlad('webgl context lost'); ladowanie.blad('Telefonowi zabrakło pamięci. Odśwież stronę, a gra włączy lżejszą grafikę.'); $('ladowanie').classList.remove('gotowe'); zaczynam(); });
   let zgubiony = false;
   await ladowanie.etap('Wjeżdżamy do pokoju…', 0.05, 0.7);
   // Only the player's car is needed at first. The others load in the background, while the player is choosing.
@@ -151,10 +151,11 @@ async function start() {
   // Touch: after stopping, the brake waits a moment and then becomes reverse. The button says which one it is.
   let staloOd = 0;
   // The thumb is less precise than keys: at full speed the wheels turn by a quarter less.
-  const lagodnyDotyk = (p, wejscie) => ({ ...wejscie, skret: wejscie.skret * (1 - 0.25 * Math.max(0, Math.min(1, (Math.abs(p.predkosc) - 35) / 40))) });
+  const lagodnyDotyk = (p, wejscie) => ({ ...wejscie, skret: wejscie.skret * (1 - ster.czulosc.mniej * Math.max(0, Math.min(1, (Math.abs(p.predkosc) - 35) / 40))) });
   function wstecznyDotykiem(p, wejscie, dt) {
     staloOd = p.predkosc > 2 ? 0 : staloOd + dt; const cofa = staloOd >= 0.3;
     wpisz('p-stop', cofa ? 'R' : T('Stop')); wpisz('predkosc-cm', `${Math.round(Math.abs(p.predkosc))}`); $('predkosc-r').hidden = p.predkosc > -2;
+    if (wejscie.reczny && !wejscie.hamulec && p.predkosc > 15 && Math.abs(wejscie.skret) > 0.12) return { ...wejscie, gaz: 1 }; // one thumb cannot hold the gas and the handbrake, so a drift keeps the gas on
     return wejscie.hamulec && !cofa && p.predkosc <= 2 ? { ...wejscie, hamulec: 0 } : wejscie;
   }
   const brud = utworzBrud($('brud'), () => !wysoka);
@@ -334,8 +335,30 @@ async function start() {
   async function rozgrzej(co = scena) {
     renderer.setRenderTarget(probny); const kompiluj = renderer.compileAsync(co, kamera, scena); renderer.setRenderTarget(null); await kompiluj;
     const ukryte = [], cale = []; co.traverse((o) => { if (o.isLight) return; if (!o.visible) { ukryte.push(o); o.visible = true; } if (o.frustumCulled) { cale.push(o); o.frustumCulled = false; } });
-    renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(probny); renderer.render(scena, kamera); renderer.setRenderTarget(null);
+    renderer.shadowMap.needsUpdate = true;
+    if (LEKKO) await porcjami(co); else { renderer.setRenderTarget(probny); renderer.render(scena, kamera); renderer.setRenderTarget(null); }
     for (const o of ukryte) o.visible = false; for (const o of cale) o.frustumCulled = true;
+  }
+  // A phone gets the shapes and textures in small portions, with a pause after each. One huge frame could make the browser close the page.
+  async function porcjami(co) {
+    const lista = [], maski = []; co.traverse((o) => { if (o.isMesh || o.isSprite || o.isLine || o.isPoints) { lista.push(o); maski.push(o.layers.mask); o.layers.mask = 0; } });
+    for (let i = 0; i < lista.length; i += 90) {
+      for (let k = i; k < Math.min(i + 90, lista.length); k++) lista[k].layers.mask = maski[k] || 1;
+      renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(probny); renderer.render(scena, kamera); renderer.setRenderTarget(null); renderer.getContext().flush();
+      for (let k = i; k < Math.min(i + 90, lista.length); k++) lista[k].layers.mask = 0;
+      krok(`gpu ${Math.min(i + 90, lista.length)}/${lista.length}`); await new Promise((r) => { setTimeout(r, 12); });
+    }
+    lista.forEach((o, i) => { o.layers.mask = maski[i]; });
+  }
+  // Some phones give up only after a few seconds of driving, so the report stays open for the first minute.
+  let pilnuje = 0;
+  function pierwszeSekundy() {
+    clearInterval(pilnuje); if (!LEKKO) return; let ile = 0;
+    pilnuje = setInterval(() => { if (zgubiony) return clearInterval(pilnuje); ile += 3; if (ile < 60) krok(`race ${ile} s, ${renderer.info.render.calls} calls`); else { clearInterval(pilnuje); udaloSie(); zapomnijRaport(); } }, 3000); krok('race 0 s');
+  }
+  function pokazRaport() {
+    $('wersja').textContent = `v${WERSJA}`; const tekst = dawnyRaport(); if (!tekst) return;
+    $('raport-tekst').textContent = tekst; $('raport').hidden = false; $('raport-ok').onclick = () => { $('raport').hidden = true; };
   }
   // Draws the real view behind the waiting screen until the frames come evenly. A slow computer gets fewer pixels now, not in the middle of a race.
   async function wyrownaj(najdluzej = 2500) {
@@ -350,7 +373,7 @@ async function start() {
   // Loads a track if it differs from the current one or has writing in another language, and sets up a new race.
   const przejdz = async (nazwa) => {
     if (zmieniam) return;
-    zmieniam = true; zaczynam(); dzwiek.pozaWyscigiem(); const jezyk = document.documentElement.lang, inny = nazwa !== nazwaToru() || jezyk !== jezykToru;
+    zmieniam = true; zaczynam(); krok('change', nazwa); dzwiek.pozaWyscigiem(); const jezyk = document.documentElement.lang, inny = nazwa !== nazwaToru() || jezyk !== jezykToru;
     try {
       ladowanie.pokaz(T(TORY[nazwa].nazwa), zawody ? T('Wyścig {0} z {1}', nrWyscigu + 1, zawody.kolejnosc.length) : naTytule() ? '' : T('Okrążenia: {0}', TORY[nazwa].okrazenia ?? 1));
       await new Promise((r) => { setTimeout(r, 30); });
@@ -358,8 +381,8 @@ async function start() {
       ustawTor(nazwa); await Promise.all([...(naTytule() ? [modele[0]] : modele.slice(0, 4)).map(zaladuj), inny && kuchnia.przygotuj()]); modele.forEach(wstaw); kolejnosc(); pomaluj();
       if (inny) { await ladowanie.etap(T(TORY[nazwa].nazwa), 0.65); await zbudujTor(); jezykToru = jezyk; }
       odNowa(); czeka = true; dzwiek.graj(naTytule() ? 'menu' : TOR.muzyka); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.85); await rozgrzej(); zwolnijMaterialy(); rekwizyty.poRozgrzewce(); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.95);
-      if (!naTest) await wyrownaj(); czeka = false; if (!zgubiony) { ladowanie.ukryj(); udaloSie(); }
-    } catch (blad) { console.error(blad); ladowanie.blad('Nie udało się wczytać toru. Odśwież stronę.'); }
+      if (!naTest) await wyrownaj(); czeka = false; if (!zgubiony) { ladowanie.ukryj(); pierwszeSekundy(); }
+    } catch (blad) { console.error(blad); zapiszBlad(blad); ladowanie.blad('Nie udało się wczytać toru. Odśwież stronę.'); }
     zmieniam = false; poprzednio = performance.now();
   };
   // Championship: the next track from the list. Quick race: a random track, repeated only after five.
@@ -416,6 +439,11 @@ async function start() {
   const podpiszEkran = () => { document.body.classList.toggle('skromnie', skromnie); $('elementy').textContent = T(skromnie ? 'Ekran: tylko najważniejsze' : 'Ekran: wszystko'); }; podpisy.push(podpiszEkran); podpiszEkran();
   $('elementy').onclick = () => { skromnie = !skromnie; pamiec.zapisz('skromnie', skromnie ? 'tak' : 'nie'); podpiszEkran(); };
 
+  // How strongly the thumb steers.
+  let czulosc = CZULOSCI[pamiec.daj('czulosc')] ? pamiec.daj('czulosc') : 'sredni';
+  const podpiszCzulosc = () => { ster.ustawCzulosc(czulosc); $('czulosc').textContent = T({ lagodny: 'Skręt: łagodny', sredni: 'Skręt: średni', mocny: 'Skręt: mocny' }[czulosc]); }; podpisy.push(podpiszCzulosc); podpiszCzulosc();
+  $('czulosc').onclick = () => { const l = Object.keys(CZULOSCI); czulosc = l[(l.indexOf(czulosc) + 1) % l.length]; pamiec.zapisz('czulosc', czulosc); podpiszCzulosc(); };
+
   // Clicking a button must not take the keys: space is the handbrake, not a click.
   $('panel').addEventListener('click', () => { if (!naTytule()) plotno.focus(); });
   // Title page: the player's car stands at the start and the camera slowly circles it.
@@ -443,7 +471,7 @@ async function start() {
   if (wprost || naTest) plotno.focus(); else { tytul.pokaz(); odNowa(); czeka = true; }
   pokazWyscig(swiat); $('wyscig').hidden = false;
   $('panel').hidden = $('dotyk').hidden = $('menu').hidden = $('podpowiedz').hidden = $('licznik').hidden = false;
-  if (!naTest) await wyrownaj(1200); ladowanie.ukryj(); udaloSie();
+  if (!naTest) await wyrownaj(1200); ladowanie.ukryj(); pierwszeSekundy(); pokazRaport();
   if (naTest) window.test = { ster, nieprzetlumaczone, tytul, wybor, przejdz, kameraTytulowa, get zawody() { return zawody; }, renderer, kam, get autko() { return autko; }, rusz, dzwiek, rysuj, wykonczenie, modele, stan: () => swiat.p, swiat: () => swiat, THREE };
   else {
     // The remaining cars, one at a time, so that the title page stays smooth.
@@ -463,6 +491,6 @@ async function start() {
 }
 
 start().catch((blad) => {
-  console.error(blad);
+  console.error(blad); zapiszBlad(blad);
   ladowanie.blad('Nie udało się uruchomić gry. Sprawdź, czy działa lokalny serwer i czy przeglądarka obsługuje WebGL 2.');
 });

@@ -4,7 +4,7 @@ import { TOR, START, PLAMY, REKWIZYTY, DROGI_POMARANCZY, BRAMKI, TRASA, poziomPo
 import { JAZDA, nowyPojazd, krokPojazdu } from './vehicle.js';
 import { wjazdDoRury, krokRury } from './tunnelRide.js';
 import { kierowca } from './driver.js';
-import { POZIOMY, SKLAD, noweSterowanie, zderzAuta } from './rivals.js';
+import { tempoWzgledem, POZIOMY, SKLAD, noweSterowanie, zderzAuta } from './rivals.js';
 import { krokNiespodzianek, noweNiespodzianki, noweKrople, naPodlozu, podlozePod, kotUderzony } from './surprises.js';
 import { wPetli, maCzekac, zabawkiNaDrodze, grzeznie } from './toys.js';
 import { CIAZENIE, gruntPod, zderzenia, odsunOdMebli, PROMIEN, kolaAutka, odbij, nowaPomarancza, noweWarzywo, krokPomaranczy, zderzZOwocem, zderzPomarancze, nowyRekwizyt, krokRekwizytu, krokGarnkow } from './obstacles.js';
@@ -23,7 +23,7 @@ export const MAKS_POMARANCZY = 6;
 // State of one race participant. Lap 0 = still before the start line.
 const nowyZawodnik = (miejsce) => ({
   p: nowyPojazd(miejsce), okrazenie: 0, nastepna: 0, czasStartu: 0, ostatni: null, najlepszy: null, meta: null,
-  ominiety: 0, doPowrotu: 0, obok: 0, postoj: { x: 0, z: 0, czas: 0 }, kat: { x: 0, z: 0, czas: 0 }, odBramki: 0, pewne: null, obcy: 0, przewaga: 0, przejazdy: [], // przejazdy = when it passed successive gates, pewne = the last safe place on the route
+  ominiety: 0, doPowrotu: 0, obok: 0, postoj: { x: 0, z: 0, czas: 0 }, kat: { x: 0, z: 0, czas: 0 }, odBramki: 0, pewne: null, obcy: 0, przewaga: 0, mnoznik: 1, przejazdy: [], // przejazdy = when it passed successive gates, pewne = the last safe place on the route
 });
 
 // The player is a field of the world and the rivals are in a list. wyscig: true puts the rivals on the grid and starts the countdown.
@@ -38,6 +38,7 @@ export function nowySwiat({ wyscig = false, poziom = POZIOMY.normalny, los = Mat
     niespodzianki: noweNiespodzianki(los),
     pomarancze: [], ilePomaranczy: 0,
     klapa: null, // how many seconds ago the bin lid opened, null = closed
+    pranie: [], // when and how hard each piece of clothing was last hit
     splukanie: null, // when the toilet was last flushed
     rekwizyty: REKWIZYTY.map(nowyRekwizyt), kwiaty: [], krople: [],
     garnki: (TOR.garnki ?? []).map((g) => ({ ...g, y: podpora(g.x, g.z, 1)?.h ?? 0 })),
@@ -67,9 +68,12 @@ export function krokSwiata(s, wejscie, dt) {
   if (s.klapa !== null && (s.klapa += dt) > KLAPA.zamyka) { s.klapa = null; zglos('zamkniecie'); }
   krokZawodnika(s, s, s.meta ? poMecie(s.p, dt) : wejscie, dt, zglos);
   const pojazdy = [s, ...s.rywale].map((z) => z.p);
-  if (s.poziom.czekaja && s.rywale.length && Math.floor(s.czas * 2) !== Math.floor((s.czas - dt) * 2)) { const moja = droga(s), ulamek = Math.max(0, Math.min(1, moja / (TOR.okrazenia * BRAMKI.length))), c = s.poziom.czekaja, wolno = c.start + (c.meta - c.start) * ulamek; for (const r of s.rywale) r.przewaga = droga(r) - moja - wolno; }
-  const zwolnij = (r) => { const c = s.poziom.czekaja; if (!c || s.meta) return 1; if (r.przewaga > 0) return Math.max(c.najmniej, 1 - c.naBramke * r.przewaga); const g = s.poziom.goni; return Math.min(g.najwiecej, 1 + g.naBramke * Math.max(0, -r.przewaga - 2)); };
-  for (const r of s.rywale) krokZawodnika(r, s, r.p.upadek ? STOI : r.steruj(r.p, dt, s.plamy, { zwolnij: zwolnij(r), gracz: s.meta ? null : s.p, klapa: s.klapa, rolki: naDrodze(s), auta: pojazdy, stoj: !!TOR.pokojZabaw && maCzekac(s, r.p) }), dt, (typ, dane = {}) => zdarzenia.push({ typ, ...dane, rywal: r }));
+  if (s.rywale.length && Math.floor(s.czas * 4) !== Math.floor((s.czas - dt) * 4)) { // four times a second: who is ahead of the player and by how much
+    const moja = droga(s), ulamek = Math.max(0, Math.min(1, moja / (TOR.okrazenia * BRAMKI.length))); for (const r of s.rywale) r.przewaga = r.meta ? Infinity : droga(r) - moja;
+    const zaraz = s.rywale.filter((r) => r.przewaga <= 0).sort((a, b) => b.przewaga - a.przewaga)[0];
+    for (const r of s.rywale) r.mnoznik = s.meta || r.meta ? 1 : tempoWzgledem(s.poziom, { przewaga: r.przewaga, ulamek, zaraz: r === zaraz, blisko: Math.hypot(r.p.x - s.p.x, r.p.z - s.p.z) < 60 });
+  }
+  for (const r of s.rywale) krokZawodnika(r, s, r.p.upadek ? STOI : r.steruj(r.p, dt, s.plamy, { zwolnij: r.mnoznik, gracz: s.meta ? null : s.p, klapa: s.klapa, rolki: naDrodze(s), auta: pojazdy, stoj: !!TOR.pokojZabaw && maCzekac(s, r.p) }), dt, (typ, dane = {}) => zdarzenia.push({ typ, ...dane, rywal: r }));
 
   if (s.niespodzianki) krokNiespodzianek(s, [s, ...s.rywale], dt, (typ, dane, z) => zdarzenia.push({ typ, ...dane, ...(z && z !== s ? { rywal: z } : {}) }));
 
@@ -123,7 +127,7 @@ function krokZawodnika(z, s, wejscie, dt, zglos) {
   bramki(z, s, x0, z0, dt, zglos); z.byl = { x: p.x, z: p.z }; // since the previous frame, so that being moved by a belt or a collision counts too
   if (z === s) kierunek(z, dt, zglos);
   if (z.ominiety && (z.doPowrotu -= dt) <= 0) { wrocPrzedBramke(z); zglos('powrot'); }
-  else if (utknelo(z, wejscie, dt) || (z !== s && z.odBramki > CIERPLIWOSC)) wroc();
+  else if (utknelo(z, wejscie, dt, z !== s && s.poziom.utkniecie) || (z !== s && z.odBramki > CIERPLIWOSC)) wroc();
 }
 
 // How many gates the car has passed, with the fraction of the way to the next. Before the start the distance to the line counts.
@@ -188,13 +192,13 @@ function naPewneMiejsce(z) {
 
 // A stuck car: with throttle or reverse on, it stands still for 4 seconds or circles in one corner for 9 seconds.
 const ZAKLINOWANIE = [{ pole: 'postoj', promien: 4, czas: 4 }, { pole: 'kat', promien: 14, czas: 9 }];
-function utknelo(z, wejscie, dt) {
+function utknelo(z, wejscie, dt, predzej) {
   const { p } = z;
   return ZAKLINOWANIE.map(({ pole, promien, czas }) => {
     const m = z[pole];
     if (Math.hypot(p.x - m.x, p.z - m.z) > promien || p.stopione > 0) Object.assign(m, { x: p.x, z: p.z, czas: 0 });
     else if (wejscie.gaz || wejscie.hamulec) m.czas += dt;
-    if (m.czas < czas) return false;
+    if (m.czas < (pole === 'postoj' && predzej || czas)) return false;
     m.czas = 0; return true;
   }).some(Boolean);
 }
@@ -287,7 +291,8 @@ function jazda(s, p, wejscie, dt, zglos) {
   if (TOR.klapa && naKlapie(p, TOR.klapa)) { wjazdNaKlape(s, p, TOR.klapa, zglos); return; }
   if (p.pod?.typ === 'tunel' && !p.wLocie) { wjazdDoRury(p); if (p.rura) return; }
   if (TOR.rant && !p.wLocie) rant(p, TOR.rant, zglos);
-  const sila = zderzenia(p); if (sila > 12) { zglos('uderzenie', { sila }); if (s.niespodzianki) kotUderzony(s, { p }, zglos); }
+  const sila = zderzenia(p); if (p.wTkanine) { const { nr, sila: moc, kat } = p.wTkanine; p.wTkanine = null; const d = s.pranie[nr]; if (!d || s.czas - d.od > 0.35) { s.pranie[nr] = { od: s.czas, sila: moc, kat }; if (moc > 12) zglos('tkanina', { sila: moc }); } }
+  if (sila > 12) { zglos('uderzenie', { sila }); if (s.niespodzianki) kotUderzony(s, { p }, zglos); }
 }
 
 // The rim of the bathtub is a low hump by the water. A fast car jumps off it and flies into the water, a slow one bounces back. One driving along it only scrapes it.

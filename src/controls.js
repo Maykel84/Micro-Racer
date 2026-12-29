@@ -7,7 +7,9 @@ const KLAWISZE = {
 };
 // Gamepad button numbers in the browser's standard layout (A, B, X are cross, circle and square).
 const PAD = { gaz: [7, 0], hamulec: [6, 1], reczny: [2, 5, 4], lewo: 14, prawo: 15, gora: 12, dol: 13, odNowa: 9, wybierz: 0, martwe: 0.14, spust: 0.12 };
-const DOTYK = { zakres: 86, martwe: 0.07, lagodnie: 1.8 }; // how many pixels the thumb moves for a full turn, and how gentle small movements are
+// How many pixels the thumb moves for a full turn, how gentle small movements are, and how much of the turn is taken away at full speed. The player picks one in the menu.
+const DOTYK = { martwe: 0.07, zakres: 86 };
+export const CZULOSCI = { lagodny: { zakres: 86, lagodnie: 1.8, mniej: 0.25 }, sredni: { zakres: 74, lagodnie: 1.45, mniej: 0.08 }, mocny: { zakres: 58, lagodnie: 1.2, mniej: 0 } };
 
 export const ekranDotykowy = () => matchMedia('(pointer: coarse)').matches;
 export const wPionie = () => ekranDotykowy() && innerHeight > innerWidth;
@@ -42,12 +44,12 @@ export function utworzSterowanie({ $, naReset, naTryb, naDotyk }) {
 
   // ---------- Touch: the left thumb steers, the right one holds throttle and brakes. The thumb can slide from button to button without lifting.
   const kciuki = new Map(), kierownica = $('kierownica'), pedaly = $('pedaly'), uchwyt = $('uchwyt'), przyciski = [...pedaly.querySelectorAll('[data-co]')];
-  let skret = 0, palec = 0; // palec: where the thumb is on the slider, from -1 to 1
+  let czulosc = CZULOSCI.sredni, skret = 0, palec = 0; // palec: where the thumb is on the slider, from -1 to 1
   const pod = (x, y) => { let naj = null, min = 70; for (const b of przyciski) { const r = b.getBoundingClientRect(), d = Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) - r.width / 2; if (r.width && d < min) { min = d; naj = b.dataset.co; } } return naj; };
   const trzyma = (co) => [...kciuki.values()].includes(co);
   const pokaz = () => { for (const b of przyciski) b.classList.toggle('wcisniety', trzyma(b.dataset.co)); kierownica.classList.toggle('trzymana', [...kciuki.values()].some((k) => k && typeof k === 'object')); uchwyt.style.transform = `translateX(${palec * DOTYK.zakres}px)`; };
   const pusc = (e) => { const co = kciuki.get(e.pointerId); if (co === undefined) return; kciuki.delete(e.pointerId); if (typeof co === 'object' && co) skret = palec = 0; pokaz(); };
-  const skreca = (e, k) => { skret = -galka(Math.max(-1, Math.min(1, (e.clientX - k.x) / DOTYK.zakres)), DOTYK.martwe, DOTYK.lagodnie) || 0; palec = Math.max(-1, Math.min(1, (e.clientX - k.x) / DOTYK.zakres)); };
+  const skreca = (e, k) => { skret = -galka(Math.max(-1, Math.min(1, (e.clientX - k.x) / czulosc.zakres)), DOTYK.martwe, czulosc.lagodnie) || 0; palec = Math.max(-1, Math.min(1, (e.clientX - k.x) / DOTYK.zakres)); };
   kierownica.addEventListener('pointerdown', (e) => {
     e.preventDefault(); if ([...kciuki.values()].some((k) => k && typeof k === 'object')) return;
     const r = $('tor-kierownicy').getBoundingClientRect(); kierownica.setPointerCapture(e.pointerId); const srodek = r.x + r.width / 2, naSuwaku = Math.abs(e.clientX - srodek) < r.width / 2 + 12;
@@ -87,5 +89,5 @@ export function utworzSterowanie({ $, naReset, naTryb, naDotyk }) {
     if (pad) { zmien('pad'); return pad; }
     return { gaz: jest('gaz') || (trzyma('gaz') ? 1 : 0), hamulec: jest('hamulec') || (trzyma('hamulec') ? 1 : 0), skret: jest('lewo') - jest('prawo') || skret, reczny: jest('reczny') || (trzyma('reczny') ? 1 : 0) };
   };
-  return { czytaj, pusc: puscWszystko, get tryb() { return tryb; } };
+  return { czytaj, pusc: puscWszystko, ustawCzulosc(jaka) { czulosc = CZULOSCI[jaka]; }, get czulosc() { return czulosc; }, get tryb() { return tryb; } };
 }

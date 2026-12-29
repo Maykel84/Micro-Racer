@@ -10,9 +10,26 @@ export const OSZCZEDNIE = LEKKO && +(pamiec((p) => p.getItem(ZNAK)) ?? 0) > 0;
 export const PLOTNO = OSZCZEDNIE ? 0.35 : LEKKO ? 0.5 : 1; // resolution of the images drawn in code
 // Every loading of a track is marked before it begins and the mark is taken off when it ends. A page closed by the phone leaves the mark, closing it yourself does not.
 const oznacz = (ile) => pamiec((p) => p.setItem(ZNAK, ile));
-export const zaczynam = () => { if (LEKKO) oznacz(1); };
+export const zaczynam = () => { if (LEKKO) { oznacz(1); od = performance.now(); } };
 export const udaloSie = () => { if (LEKKO) oznacz(OSZCZEDNIE ? 1 : 0); }; // a phone that has failed once stays with the lightest version
-if (LEKKO) addEventListener('pagehide', udaloSie);
+
+// Loading report. A phone that runs out of memory closes the page without a word, so the last step is written down all the time
+// and shown after the next opening. It stays in the player's browser and is not sent anywhere.
+export const WERSJA = '1.1.9';
+const RAPORT = 'raport-wczytywania', ZA_DLUGO = 25000; let od = 0, plansza = '', ostatni = '', blad = '';
+const poprzedni = LEKKO ? pamiec((p) => p.getItem(RAPORT)) : null;
+export const raport = () => `v${WERSJA}${OSZCZEDNIE ? ' min' : ''} | ${plansza} | ${ostatni} | ${Math.round((performance.now() - od) / 1000)} s${blad && ` | ${blad}`}`;
+export function krok(nazwa, tor = plansza) { plansza = tor; ostatni = nazwa; if (LEKKO) pamiec((p) => p.setItem(RAPORT, raport())); }
+export function zapiszBlad(e) { blad = String(e?.stack ?? e?.message ?? e).replace(/https?:\/\/[^/\s]+/g, '').slice(0, 300); if (LEKKO) pamiec((p) => p.setItem(RAPORT, raport())); }
+export const zapomnijRaport = () => { blad = ''; if (LEKKO) pamiec((p) => p.removeItem(RAPORT)); };
+export const dawnyRaport = () => poprzedni;
+export const zaDlugo = () => LEKKO && performance.now() - od > ZA_DLUGO;
+if (okno && LEKKO) {
+  addEventListener('error', (e) => { if (e.message) zapiszBlad(e.error ?? e.message); }); addEventListener('unhandledrejection', (e) => zapiszBlad(e.reason));
+  // Leaving the page is no failure, unless the loading had been stuck for a long time.
+  const wychodzi = () => { if (blad || (ostatni && !ostatni.startsWith('race') && zaDlugo())) return; udaloSie(); zapomnijRaport(); };
+  addEventListener('pagehide', wychodzi); document.addEventListener('visibilitychange', () => { if (document.hidden) wychodzi(); });
+}
 
 // Changes materials and shapes that a phone draws too slowly: real refraction becomes ordinary transparency, tiny objects cast no shadow.
 export function odchudz(grupa) {

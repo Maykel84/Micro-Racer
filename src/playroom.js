@@ -1,7 +1,7 @@
 // How the playroom track looks: street rug, brick castle, board game, racing track and moving toys.
 // The route is in tracks/playroom.js, toys.js computes the movement, and playroomFurniture.js draws furniture and soft toys.
 import * as THREE from './three.js';
-import { PLOTNO } from './device.js';
+import { LEKKO, PLOTNO } from './device.js';
 import { TOR, TRASA, BRAMKI } from './track.js';
 import { siatka, std, scal } from './kitchenFurniture.js';
 import { v, v2, szum, plotno, kostka, kaczuszka } from './drawings.js';
@@ -176,7 +176,7 @@ export function ruchomyPokoj(scena) {
   const zwoje = []; for (let i = 0; i <= 260; i++) { const a = (i / 260) * PI * 2 * 9; zwoje.push(v(Math.cos(a) * 1.7, Math.sin(a) * 1.7, i / 260)); } const spr = siatka(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(zwoje), 400, 0.28, 8), metal); dodaj(spr, J.x, J.y + 5, J.z, J.kat);
   const wojsko = T.zolnierze.map(([x, z], i) => { const w = zolnierzyk(i % 4); dodaj(w.o, x, 0, z); return w; });
   const plytka = plotno(256, 512, (c) => { c.scale(2, 2); c.fillStyle = '#1b1c22'; c.fillRect(0, 0, 128, 256); c.fillStyle = '#fff'; c.fillRect(14, 126, 100, 4); for (const [x, y] of [[34, 30], [94, 96], [64, 63], [34, 160], [94, 160], [34, 226], [94, 226]]) { c.beginPath(); c.arc(x, y, 11, 0, 7); c.fill(); } }), dom = rzad(new THREE.BoxGeometry(3.6, 7, 1).translate(0, 3.5, 0), std('#ffffff', 0.35, { map: plytka }), T.domino.length);
-  const pileczki = rzad(new THREE.IcosahedronGeometry(PILECZKA.r, 4), plastik('#ffffff', { roughness: 0.38 }), T.basen.ile, (i) => ['#ff4f58', '#ffc21a', '#2fa8f0', '#49c25a', '#ff7fc0', '#ff8a2a'][i % 6]);
+  const pileczki = rzad(new THREE.IcosahedronGeometry(PILECZKA.r, LEKKO ? 2 : 4), plastik('#ffffff', { roughness: 0.38 }), T.basen.ile, (i) => ['#ff4f58', '#ffc21a', '#2fa8f0', '#49c25a', '#ff7fc0', '#ff8a2a'][i % 6]);
   const cegla = rzad(kostka(2.9, 3.1, 6.2, 0.35), plastik('#ffffff'), 15), guz = rzad(new THREE.CylinderGeometry(0.85, 0.85, 0.6, 20), plastik('#ffffff'), 30);
   const NS = STRZALKI.najwiecej, strzaly = rzad(new THREE.CylinderGeometry(0.62, 0.62, STRZALKI.dl, 20).rotateX(PI / 2), std('#ff8a1f', 0.95), NS), nosy = rzad(new THREE.CapsuleGeometry(0.72, 0.7, 6, 18).rotateX(PI / 2), std('#2a6fd0', 0.5), NS);
   const bronie = T.pistolety.map((G, i) => { const bron = pistolet(scena, G, i), kropka = dodaj(new THREE.Mesh(new THREE.RingGeometry(1.1, 2.6, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff1a1a', transparent: true, depthWrite: false }))), promien = siatka(new THREE.CylinderGeometry(0.12, 0.12, 1, 6), new THREE.MeshBasicMaterial({ color: '#ff2a2a', transparent: true, opacity: 0.55, depthWrite: false }), false); kropka.add(siatka(new THREE.CircleGeometry(0.8, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3a2a' }), false)); scena.add(promien); kropka.renderOrder = promien.renderOrder = 150; return { G, bron, kropka, promien }; });

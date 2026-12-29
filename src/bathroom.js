@@ -99,7 +99,7 @@ export function zbudujLazienke(tekstury, obrazek) {
   pudlo(W - 2, W, 0, 200, 262, 346, front); pudlo(W - 3.4, W, 0, 204, 258, 262, biel); pudlo(W - 3.4, W, 0, 204, 346, 350, biel); dodaj(siatka(new THREE.CapsuleGeometry(1, 10, 8, 16).rotateX(Math.PI / 2), chr), W - 7, 100, 336);
   // towels on the rack above the bathtub
   rura([v(5, 112, 236), v(5, 112, 372)], 1, chr); for (const [z, k] of [[262, '#e6397c'], [304, '#f7f2e6'], [345, '#2f9e9a']]) { const t = new THREE.PlaneGeometry(34, 44, 40, 20), q = t.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, 0.8 * Math.sin(q.getX(i) * 0.55 + z)); t.computeVertexNormals(); const m = siatka(t, new THREE.MeshPhysicalMaterial({ color: k, roughness: 1, sheen: 0.6, side: THREE.DoubleSide })); m.rotation.y = Math.PI / 2; dodaj(m, 6.5, 90, z); }
-  TOR.ubrania.forEach(([rodzaj, x, z, obrot, r, kolor, wzor, dodatek], i) => { const u = ubranie(rodzaj, r, kolor, wzor, dodatek, i * 1.7 + 1, obrazek); u.rotation.y = obrot; dodaj(u, x, 0.04, z); });
+  pranie = []; TOR.ubrania.forEach(([rodzaj, x, z, obrot, r, kolor, wzor, dodatek], i) => { const u = ubranie(rodzaj, r, kolor, wzor, dodatek, i * 1.7 + 1, obrazek); u.rotation.y = obrot; u.position.set(x, 0.04, z); const g2 = new THREE.Group(); g2.add(scal(u)); pranie.push({ o: g2, x, z }); });
 
   // ---------- Rails: shower rods on rubber feet
   const gora = v(0, 1, 0), stopka = lakier('#1fa7b5'), drazek = (a, b, r, mat) => { const m = siatka(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 14), mat); m.position.lerpVectors(a, b, 0.5); m.quaternion.setFromUnitVectors(gora, b.clone().sub(a).normalize()); g.add(m); };
@@ -288,7 +288,10 @@ export function bramkiZeSzczoteczek(H) {
 }
 
 // Water in the bathtub, foam, a floating duck, the stream from the tap, steam and the bin lid.
+// The laundry gives way for a moment when a car drives into it, so it is drawn separately.
+let pranie = [];
 export function ruchomeLazienki(scena) {
+  for (const { o } of pranie) scena.add(o); const ubrania = pranie;
   const { zlew: w, klapa: k } = TOR, sx = (w.x0 + w.x1) / 2, sz = (w.z0 + w.z1) / 2;
   const geo = new THREE.PlaneGeometry(w.x1 - w.x0 - 2, w.z1 - w.z0 - 2, 26, 60).rotateX(-Math.PI / 2), fala = geo.attributes.position;
   const woda = siatka(geo, new THREE.MeshPhysicalMaterial({ color: '#58bfd6', roughness: 0.05, transparent: true, opacity: 0.8, clearcoat: 1 }), false); woda.position.set(sx, w.woda, sz); scena.add(woda);
@@ -308,6 +311,8 @@ export function ruchomeLazienki(scena) {
   krecony.position.y = 0.08; tafla.add(spokoj, krecony); scena.add(tafla);
   return (s) => {
     const t = s.czas, y = w.woda;
+    ubrania.forEach(({ o, x, z }, i) => { const d = s.pranie[i], u = d ? t - d.od : 9, a = u < 2 ? Math.min(1, d.sila / 45) * Math.min(1, u / 0.07) * Math.exp(-2.6 * u) : 0; // pushed away and crumpled upwards, then it settles
+      o.scale.set(1, 1 + 0.55 * a, 1); o.position.set(a ? Math.sin(d.kat) * 1.5 * a : 0, 0, a ? Math.cos(d.kat) * 1.5 * a : 0); });
     { const f = s.splukanie === null ? 99 : t - s.splukanie, ubylo = f < 1.7 ? (f / 1.7) ** 2 : Math.max(0, 1 - (f - 1.7) / 2.6), pt = to.woda - 9 * ubylo, sz2 = 10.7 - 3.9 * ubylo; tafla.position.set(to.x, pt, to.z); tafla.scale.set((sz2 * to.rx) / to.rz, 1, sz2); krecony.visible = f < 4.3; krecony.material.opacity = Math.min(1, f * 5) * Math.min(1, Math.max(0, 4.3 - f)); krecony.rotation.y = 3 * f + 7 * Math.min(f, 1.7) ** 2; }
     for (let i = 0; i < fala.count; i++) fala.setY(i, 0.35 * Math.sin(fala.getX(i) * 0.22 + t * 1.8) * Math.cos(fala.getZ(i) * 0.17 + t * 1.3)); fala.needsUpdate = true; woda.position.y = y;
     dane.forEach(([bx, bz, r], i) => { o.position.set(bx + Math.sin(t * 0.3 + i % 5) * 2, y + r * 0.35, bz + Math.cos(t * 0.25 + i % 5) * 2); o.scale.setScalar(r); o.updateMatrix(); banka.setMatrixAt(i, o.matrix); }); banka.instanceMatrix.needsUpdate = true;

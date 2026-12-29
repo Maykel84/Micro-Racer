@@ -23,6 +23,7 @@
     <p id="ladowanie-tekst" data-t="Wczytuję grę…">Wczytuję grę…</p><small id="ladowanie-opis"></small>
     <p id="ladowanie-porada"></p>
   </div>
+  <aside id="raport" role="alert" hidden><b data-t="Poprzednio gra się zatrzymała">Poprzednio gra się zatrzymała</b><p data-t="Zrób zrzut ekranu i wyślij go nam. Tym razem grafika jest lżejsza.">Zrób zrzut ekranu i wyślij go nam. Tym razem grafika jest lżejsza.</p><code id="raport-tekst"></code><button id="raport-ok" type="button">OK</button></aside>
   <p id="podpowiedz" hidden></p>
   <div id="wyscig" hidden><b id="w-okrazenie"></b><span id="w-czas"></span><small id="w-punkty"></small><small id="w-najlepszy"></small></div>
   <ol id="klasyfikacja" aria-label="Klasyfikacja wyścigu" data-ta="Klasyfikacja wyścigu" hidden></ol>
@@ -51,6 +52,7 @@
     <button id="za-autkiem" data-t="Widok zza autka">Widok zza autka</button>
     <button id="jakosc">Grafika: wysoka</button>
     <button id="elementy"></button>
+    <button id="czulosc"></button>
     <button id="od-nowa" data-t="Od nowa">Od nowa</button>
   </div>
   <div id="obroc" role="alert"><div class="telefonik"></div><p data-t="Obróć telefon">Obróć telefon</p><small data-t="W Micro Racer gra się w poziomie. Nie obraca się? Wyłącz blokadę obrotu ekranu.">W Micro Racer gra się w poziomie. Nie obraca się? Wyłącz blokadę obrotu ekranu.</small></div>
@@ -71,7 +73,7 @@
       <div id="t-podglad" aria-hidden="true"></div>
       <div id="t-kolory" role="group" aria-label="Kolor" data-ta="Kolor"></div>
     </section>
-    <footer><button id="t-start" type="submit"></button><p id="t-sterowanie"></p></footer>
+    <footer><button id="t-start" type="submit"></button><p id="t-sterowanie"></p></footer><small id="wersja"></small>
   </form>
   <script type="module" src="./src/main.js"></script>
 </body>

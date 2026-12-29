@@ -16,8 +16,8 @@ export const JAZDA = {
   szybkoscSkretu: 3.4, // how fast the wheels turn
   szybkoscPowrotu: 6,  // and how fast they straighten
   rozstawOsi: 4.74,
-  // Handbrake: the rear loses grip and the car goes into a drift.
-  reczny: { hamowanie: 34, przyczepnosc: 0.42, poslizg: 2.1, maksPoslizg: 1.2 },
+  // Handbrake: straight ahead it brakes. In a turn the rear lets go and the car drifts, keeping most of its speed (wDrifcie, strata: what the slide takes).
+  reczny: { hamowanie: 34, wDrifcie: 6, strata: 0.18, przyczepnosc: 0.4, poslizg: 2, maksPoslizg: 1.05 },
   // Oil: the car spins by itself. With space held the steering works harder and the spin dies down faster.
   // Soap is like driving on ice: about 75% of the oil slide, but only on the spill and a moment after it.
   mydlo: { czas: 0.35, naped: 0.48, znos: 1.2, bez: { skret: 3.6, tlumienie: 1, przyczepnosc: 0.17 }, zeSpacja: { skret: 9, tlumienie: 2.9, przyczepnosc: 0.36 } },
@@ -46,6 +46,7 @@ export function krokPojazdu(p, wejscie, dt, grunt = ZWYKLA, u = JAZDA) {
   let bok = p.vx * sz - p.vz * sx;     // sideways speed (positive = to the left)
   const lod = !(p.olej > 0) && p.mydlo > 0, slizga = lod ? u.mydlo : u.olej, olej = (lod || p.olej > 0) && (wejscie.reczny ? slizga.zeSpacja : slizga.bez);
   const reczny = !olej && wejscie.reczny && Math.abs(przod) > 6 && u.reczny;
+  const drift = reczny && (Math.abs(wejscie.skret) > 0.12 || Math.abs(p.poslizg) > 0.12);
   const chwyt = u.przyczepnosc * (grunt.trzyma ?? 1) * (lod ? 1 : grunt.przyczepnosc) * (olej ? olej.przyczepnosc : 1) * (p.potracony > 0 ? 0.3 : 1); // after a collision the tyres let go for a moment
   p.potracony = Math.max(0, p.potracony - dt);
   const naped = olej ? (lod ? u.mydlo.naped : 0.3) : Math.min(1, 0.35 + grunt.przyczepnosc * 0.65); // on a slippery surface the wheels spin
@@ -55,8 +56,8 @@ export function krokPojazdu(p, wejscie, dt, grunt = ZWYKLA, u = JAZDA) {
   if (wejscie.hamulec && przod > 1) przod = Math.max(0, przod - u.hamowanie * naped * dt);
   else if (wejscie.hamulec) przod = Math.max(-u.maksWstecz, przod - u.przyspieszenie * 0.6 * naped * dt);
   else if (wejscie.gaz) przod = przod < 0 ? przod + u.hamowanie * naped * dt : przod + u.przyspieszenie * naped * (1 - (przod / (u.maksPredkosc * (grunt.szybko ?? 1))) ** 2) * dt;
-  else przod = doCelu(przod, 0, u.opor * naped * dt);
-  if (reczny) przod = doCelu(przod, 0, reczny.hamowanie * dt);
+  else przod = doCelu(przod, 0, u.opor * (drift ? 0.3 : 1) * naped * dt);
+  if (reczny) przod = doCelu(przod, 0, (drift ? reczny.wDrifcie : reczny.hamowanie) * dt);
   const gesto = Math.exp(-grunt.opor * dt); // water and gravel slow it down
   przod *= gesto; bok *= gesto;
 
@@ -86,7 +87,7 @@ export function krokPojazdu(p, wejscie, dt, grunt = ZWYKLA, u = JAZDA) {
   // Tyres brake sideways movement. A slide also takes some speed.
   const bylo = Math.abs(bok), tarcie = chwyt * (reczny ? reczny.przyczepnosc : 1) * dt;
   bok = doCelu(bok, 0, tarcie);
-  if (bylo > tarcie && !olej) przod -= Math.sign(przod) * Math.min(Math.abs(przod), bylo * 0.55 * dt);
+  if (bylo > tarcie && !olej) przod -= Math.sign(przod) * Math.min(Math.abs(przod), bylo * (reczny ? reczny.strata : 0.55) * dt);
 
   p.vx = sx * przod + sz * bok; p.vz = sz * przod - sx * bok;
   p.x += p.vx * dt; p.z += p.vz * dt;
