@@ -1,13 +1,14 @@
 // How obstacles look: spills, glass, mug, salt shaker, biscuits, fruit, jump and floor.
 import * as THREE from './three.js';
-import { LEKKO } from './device.js';
+import { LEKKO, nowePlotno } from './device.js';
+import { ponawiaj } from './files.js';
 import { zbudujPaste } from './toothpaste.js';
 import { materialSera, DZIURY_KOSTKI } from './cheese.js';
 import { TOR, PLAMY, REKWIZYTY, BRAMKI, PODLOGA, podpora, dnoPod } from './track.js';
 import { rozmiarPlamy, srodekPlamy, CIASTKO } from './obstacles.js';
 import { MAKS_POMARANCZY } from './world.js';
 import { bramkiZeSzczoteczek, ruchomeLazienki, kaczka } from './bathroom.js';
-import { bramkiZTalerzy, pileczka, pilkaLekarska, ruchomaSilownia } from './gym.js';
+import { bramkiZTalerzy, wyzszaBramka, pileczka, pilkaLekarska, ruchomaSilownia } from './gym.js';
 import { bramkiZKlockow, szklanaKula, ruchomyPokoj } from './playroom.js';
 import { bramkiZeSzpulek, ruchomySalon, ramka, figurka, wazon, klebek, odkurzacz } from './livingRoom.js';
 
@@ -107,7 +108,7 @@ function wstega(plama, nr) {
 let pyl = null;
 function kreda(plama, nr) {
   pyl ??= (() => {
-    const k = Object.assign(document.createElement('canvas'), { width: 512, height: 512 }), c = k.getContext('2d');
+    const k = nowePlotno(512, 512), c = k.getContext('2d');
     for (let i = 0; i < 9000; i++) { const a = szum(i) * 6.3, d = 250 * szum(i + 0.5) ** 0.8, r = 1 + 3.5 * szum(i + 0.7) + (i % 60 ? 0 : 12 * (1 - d / 250)); c.fillStyle = `rgb(255 255 255 / ${(0.2 + 0.6 * szum(i + 0.2)) * (1.1 - d / 250)})`; c.beginPath(); c.arc(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, r, 0, 7); c.fill(); }
     const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1 });
   })();
@@ -193,7 +194,7 @@ function herbatnik(nr) {
 }
 
 function pomarancza() {
-  const c = Object.assign(document.createElement('canvas'), { width: 512, height: 256 }), x = c.getContext('2d');
+  const c = nowePlotno(512, 256), x = c.getContext('2d');
   x.fillStyle = '#808080'; x.fillRect(0, 0, 512, 256);
   for (let i = 0; i < 5200; i++) { x.fillStyle = `rgb(${40 + szum(i) * 50} 0 0 / .5)`; x.beginPath(); x.arc(szum(i + 7) * 512, szum(i + 13) * 256, 0.8 + szum(i + 3) * 1.2, 0, 7); x.fill(); }
   const bump = new THREE.CanvasTexture(c);
@@ -221,7 +222,7 @@ function warzywo(typ, postac) {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setXYZ(i, x * 3.1 + Math.sign(x) * 0.75 * Math.max(0, Math.abs(x) - 0.86) * 7, p.getY(i) * 2.5, p.getZ(i) * 2.5); }
     geo.computeVertexNormals(); kula.add(siatka(geo, new THREE.MeshPhysicalMaterial({ color: '#f7d21b', roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4 })));
   } else {
-    const geo = new THREE.CapsuleGeometry(2, 9.4, 14, 36, 40).rotateZ(Math.PI / 2), p = geo.attributes.position, c = Object.assign(document.createElement('canvas'), { width: 128, height: 256 }), t = c.getContext('2d');
+    const geo = new THREE.CapsuleGeometry(2, 9.4, 14, 36, 40).rotateZ(Math.PI / 2), p = geo.attributes.position, c = nowePlotno(128, 256), t = c.getContext('2d');
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, y), k = 1 + 0.03 * Math.cos(a * 7) + 0.045 * Math.max(0, Math.sin(x * 2.6 + a * 3) * Math.sin(a * 5 + x)) ** 2; p.setXYZ(i, x, y * k, z * k); }
     t.fillStyle = '#2f6b27'; t.fillRect(0, 0, 128, 256); for (let i = 0; i < 9; i++) { t.fillStyle = 'rgb(150 190 90 / .35)'; t.fillRect(i * 14.2 + 3, 0, 4, 256); } for (let i = 0; i < 160; i++) { t.fillStyle = 'rgb(190 215 130 / .5)'; t.beginPath(); t.arc(szum(i) * 128, szum(i + 9) * 256, 0.9, 0, 7); t.fill(); }
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; geo.computeVertexNormals();
@@ -247,7 +248,7 @@ function garnek(w) {
   for (const s of [1, -1]) { const u = siatka(new THREE.TorusGeometry(1.9, 0.42, 12, 28, Math.PI).rotateX(-Math.PI / 2), MAT.czarny); u.rotation.y = s > 0 ? 0 : Math.PI; u.position.set(0, h * 0.72, -s * (r - 0.2)); g.add(u); }
   const tafla = siatka(new THREE.CircleGeometry(r - 0.4, 48).rotateX(-Math.PI / 2), MAT[w.plyn], false); tafla.position.y = h - 1.7; g.add(tafla);
   const bable = new THREE.InstancedMesh(kropelka, MAT[w.plyn], 22), o = new THREE.Object3D(); g.add(bable);
-  const chmurka = (() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgb(255 255 255 / .5)'); gr.addColorStop(1, 'rgb(255 255 255 / 0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const chmurka = (() => { const c = nowePlotno(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgb(255 255 255 / .5)'); gr.addColorStop(1, 'rgb(255 255 255 / 0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const para = Array.from({ length: 18 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: chmurka, transparent: true, depthWrite: false })); g.add(s); return s; });
   g.position.set(w.x, w.y, w.z);
   return { g, ustaw(czas) {
@@ -315,14 +316,14 @@ function szaszlyki() {
 
 // A paper pennant under the crossbar and a line on the worktop. The colour says whether this checkpoint is next.
 function choragiewka(b, nr) {
-  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 176 }), x = c.getContext('2d');
+  const c = nowePlotno(256, 176), x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 176); x.fillStyle = '#1c1a18';
   if (nr) { x.font = '900 128px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(nr, 128, 94); }
   else for (let i = 0; i < 32; i++) if ((i + Math.floor(i / 8)) % 2) x.fillRect((i % 8) * 32, Math.floor(i / 8) * 44, 32, 44);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16;
   const papier = new THREE.MeshStandardMaterial({ map, roughness: 0.75, side: THREE.DoubleSide }), linia = new THREE.MeshStandardMaterial({ roughness: 0.8, transparent: true, opacity: 0.75, depthWrite: false });
   const g = new THREE.Group(), f = siatka(new THREE.PlaneGeometry(6.4, 4.4), papier);
-  f.position.y = WYS_BRAMKI - 2; f.rotation.y = Math.PI; g.add(f); // facing the oncoming cars
+  f.position.y = WYS_BRAMKI - 2 + wyzszaBramka(b); f.rotation.y = Math.PI; g.add(f); // facing the oncoming cars
   if (nr) { const l = siatka(new THREE.PlaneGeometry(b.pol * 2 - 3, 0.9).rotateX(-Math.PI / 2), linia, false); l.position.y = 0.05; l.renderOrder = 5; g.add(l); }
   g.position.set(b.x, b.y, b.z); g.rotation.y = b.kat;
   return { g, stan: null, maluj(stan) { if (stan !== this.stan) { this.stan = stan; papier.color.set(STAN_BRAMKI[stan]); linia.color.set(STAN_BRAMKI[stan]); } } };
@@ -344,7 +345,7 @@ function wyskocznia({ x, z, kat, y, y1, a: sz, b: dl }) {
 }
 
 export async function zbudujPodloge(obraz, [sx, sz, promien]) {
-  const wczytaj = async (r) => { const t = await obraz.loadAsync(`./assets/textures${LEKKO ? '-light' : ''}/interior_tiles_${r}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(promien / 69, promien / 69); t.anisotropy = 8; return t; };
+  const wczytaj = async (r) => { const t = await ponawiaj(() => obraz.loadAsync(`./assets/textures${LEKKO ? '-light' : ''}/interior_tiles_${r}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(promien / 69, promien / 69); t.anisotropy = 8; return t; };
   const [map, normalMap] = await Promise.all([wczytaj('diffuse'), wczytaj('nor_gl')]); map.colorSpace = THREE.SRGBColorSpace;
   const geo = new THREE.CircleGeometry(promien, 64).rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.55 }));

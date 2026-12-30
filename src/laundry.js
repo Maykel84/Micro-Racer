@@ -1,6 +1,7 @@
 // Laundry scattered on the floor: panties, boxers, socks, T-shirts and blouses with drawn patterns.
 import * as THREE from './three.js';
 import { siatka, std } from './kitchenFurniture.js';
+import { nowePlotno } from './device.js';
 
 // Outlines lie flat: x sideways, z down the garment. A third number marks a sharp corner, the other points are joined by a smooth curve.
 const symetria = (prawa) => [...prawa, ...prawa.filter(([x]) => x > 0).map(([x, z, ostry]) => [-x, z, ostry]).reverse()]; // the second half mirrors the first
@@ -77,15 +78,17 @@ function dzianina(obrazek) {
 const tkanina = (reszta) => new THREE.MeshPhysicalMaterial({ roughness: 0.95, sheen: 0.5, sheenRoughness: 0.6, vertexColors: true, side: THREE.DoubleSide, bumpScale: 0.6, ...reszta });
 
 // Front: background, motifs in a checker layout, ribbed waistband, sewn trims and seams.
+let szablon = null;
 function material(rodzaj, kroj, obrys, ramka, kolor, wzor, dodatek, obrazek) {
   const [x0, x1, z0, z1] = ramka, S = 900 / Math.max(x1 - x0, z1 - z0), W = Math.round((x1 - x0) * S), H = Math.round((z1 - z0) * S);
+  szablon ??= nowePlotno(112, 112); // one layer for all motifs: hundreds of separate ones were too much for a phone
   const mapa = obrazek(W, H, (c) => {
     c.fillStyle = kolor; c.fillRect(0, 0, W, H); c.save(); c.scale(S, S); c.translate(-x0, -z0);
     const m = kroj.motyw, linia = (punkty, szer, barwa, kreski = []) => { c.strokeStyle = barwa; c.lineWidth = szer; c.setLineDash(kreski); c.beginPath(); punkty.forEach(([x, z]) => c.lineTo(x, z)); c.stroke(); c.setLineDash([]); };
     if (wzor === 'paski') { c.fillStyle = dodatek; for (let z = z0; z < z1; z += 2.6) c.fillRect(x0, z, x1 - x0, 1.3); }
     else for (let r = 0, i = 0, z = z0 + kroj.pas + m * 0.7; z < z1 + m; z += m, r++) for (let x = x0 + (r % 2 ? m * 0.55 : 0); x < x1 + m; x += m * 1.1, i++) {
-      const warstwa = document.createElement('canvas'); warstwa.width = warstwa.height = 112; const w = warstwa.getContext('2d'); w.translate(56, 56); w.scale(52, 52); WZORY[wzor](w, i + r); // a separate layer, so that the doughnut hole does not cut out the background
-      c.save(); c.translate(x, z); c.rotate(0.22 * Math.sin(i * 2.3)); c.drawImage(warstwa, -m * 0.4, -m * 0.4, m * 0.8, m * 0.8); c.restore();
+      const w = szablon.getContext('2d'); w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, 112, 112); w.translate(56, 56); w.scale(52, 52); WZORY[wzor](w, i + r); // a separate layer, so that the doughnut hole does not cut out the background
+      c.save(); c.translate(x, z); c.rotate(0.22 * Math.sin(i * 2.3)); c.drawImage(szablon, -m * 0.4, -m * 0.4, m * 0.8, m * 0.8); c.restore();
     }
     const gora = obrys.filter(([x, z]) => z < z0 + 2.6 && Math.abs(x) < (rodzaj === 'majtki' ? 10.4 : 9.6)).sort((a, b) => a[0] - b[0]), szew = 'rgb(0 0 0 / .28)', brzeg = (sz, ile) => { linia([...obrys, obrys[0]], sz, dodatek); linia([...obrys.map(([x, z]) => [x * (1 - ile / 12), z]), [obrys[0][0] * (1 - ile / 12), obrys[0][1]]], 0.1, szew, [0.45, 0.3]); };
     const gumka = (sz) => { linia(gora, sz * 2, dodatek); c.globalAlpha = 0.5; for (let x = x0; x < x1; x += 0.42) { const p = gora.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)); c.fillStyle = 'rgb(0 0 0 / .32)'; c.fillRect(x, p[1], 0.16, sz); } c.globalAlpha = 1; linia(gora.map(([x, z]) => [x, z + sz]), 0.12, szew); };

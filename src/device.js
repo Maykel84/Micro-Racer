@@ -1,24 +1,35 @@
 // Phones and tablets get lighter files, simpler shapes and smaller textures, because they have less memory and a weaker graphics chip.
-// LEKKO: the light version. OSZCZEDNIE: an even lighter one, after a loading that never finished (the phone ran out of memory and closed the page).
+// LEKKO: the light version. STOPIEN: how much lighter still, 0 to 2. Every loading that never finished (the phone ran out of memory and closed the page)
+// moves one step up, so each phone finds the best graphics it can carry. OSZCZEDNIE: step 1 or 2.
 // For testing on a computer: ?lekko in the address.
 import * as THREE from 'three';
 
 const okno = typeof window !== 'undefined' && typeof matchMedia === 'function';
 export const LEKKO = okno && (matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('lekko'));
 const ZNAK = 'nieudane-wczytanie', pamiec = (f) => { try { return f(localStorage); } catch { return null; } };
-export const OSZCZEDNIE = LEKKO && +(pamiec((p) => p.getItem(ZNAK)) ?? 0) > 0;
-export const PLOTNO = OSZCZEDNIE ? 0.35 : LEKKO ? 0.5 : 1; // resolution of the images drawn in code
+export const STOPIEN = LEKKO ? Math.min(2, Math.max(0, +(pamiec((p) => p.getItem(ZNAK)) ?? 0) || 0)) : 0, OSZCZEDNIE = STOPIEN > 0;
+export const PLOTNO = LEKKO ? [0.5, 0.35, 0.25][STOPIEN] : 1; // resolution of the images drawn in code
+// Every canvas of the game comes from here. On a phone it stays in ordinary memory: each accelerated canvas takes a piece of the small graphics memory.
+export function nowePlotno(width, height) { const c = Object.assign(document.createElement('canvas'), { width, height }); c.getContext('2d', { willReadFrequently: LEKKO }); return c; }
 // Every loading of a track is marked before it begins and the mark is taken off when it ends. A page closed by the phone leaves the mark, closing it yourself does not.
 const oznacz = (ile) => pamiec((p) => p.setItem(ZNAK, ile));
-export const zaczynam = () => { if (LEKKO) { oznacz(1); od = performance.now(); } };
-export const udaloSie = () => { if (LEKKO) oznacz(OSZCZEDNIE ? 1 : 0); }; // a phone that has failed once stays with the lightest version
+export const zaczynam = () => { if (LEKKO) { oznacz(Math.min(2, STOPIEN + 1)); od = performance.now(); } };
+export const udaloSie = () => { if (LEKKO) { oznacz(STOPIEN); sesja((p) => p.removeItem(POWROT)); } }; // a phone stays with the step that worked
+
+// The race being loaded is written down, so that after a failure the page opens it again by itself, one step lighter. Three attempts at most.
+const POWROT = 'powrot', sesja = (f) => { try { return f(sessionStorage); } catch { return null; } };
+const dawny = LEKKO ? sesja((p) => JSON.parse(p.getItem(POWROT) ?? 'null')) : null, prob = dawny?.prob ?? 0;
+export const powrot = prob < 3 ? dawny : null; // after the third failure the title page opens instead
+export function zapamietajWyscig(tor) { if (LEKKO) sesja((p) => p.setItem(POWROT, JSON.stringify({ tor, prob: (powrot ? prob : 0) + 1 }))); }
+if (powrot) zapamietajWyscig(powrot.tor); else sesja((p) => p.removeItem(POWROT));
+export function sprobujLzej() { if (!LEKKO || (powrot && prob >= 2) || !sesja((p) => p.getItem(POWROT))) return false; setTimeout(() => location.reload(), 1200); return true; }
 
 // Loading report. A phone that runs out of memory closes the page without a word, so the last step is written down all the time
 // and shown after the next opening. It stays in the player's browser and is not sent anywhere.
-export const WERSJA = '1.2.0';
+export const WERSJA = '1.2.1';
 const RAPORT = 'raport-wczytywania', ZA_DLUGO = 25000; let od = 0, plansza = '', ostatni = '', blad = '';
 const poprzedni = LEKKO ? pamiec((p) => p.getItem(RAPORT)) : null;
-export const raport = () => `v${WERSJA}${OSZCZEDNIE ? ' min' : ''} | ${plansza} | ${ostatni} | ${Math.round((performance.now() - od) / 1000)} s${blad && ` | ${blad}`}`;
+export const raport = () => `v${WERSJA}${STOPIEN ? ` min${STOPIEN}` : ''} | ${plansza} | ${ostatni} | ${Math.round((performance.now() - od) / 1000)} s${blad && ` | ${blad}`}`;
 export function krok(nazwa, tor = plansza) { plansza = tor; ostatni = nazwa; if (LEKKO) pamiec((p) => p.setItem(RAPORT, raport())); }
 export function zapiszBlad(e) { blad = String(e?.stack ?? e?.message ?? e).replace(/https?:\/\/[^/\s]+/g, '').slice(0, 300); if (LEKKO) pamiec((p) => p.setItem(RAPORT, raport())); }
 export const zapomnijRaport = () => { blad = ''; if (LEKKO) pamiec((p) => p.removeItem(RAPORT)); };

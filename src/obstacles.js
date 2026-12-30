@@ -103,8 +103,9 @@ function otrzyj(p, k, nx, nz, wejscie) {
 function rozdziel(p, k, os) {
   const { lx, lz } = { lx: (os.x - k.x) * Math.cos(k.kat) - (os.z - k.z) * Math.sin(k.kat), lz: (os.x - k.x) * Math.sin(k.kat) + (os.z - k.z) * Math.cos(k.kat) };
   if (Math.abs(lz) > k.b / 2) return;
-  const brak = 4 * (lz / k.b + 0.5) - Math.abs(lx); if (brak <= 0) return;
-  const s = Math.sign(lx) || 1, nx = Math.cos(k.kat) * s, nz = -Math.sin(k.kat) * s, vn = p.vx * nx + p.vz * nz;
+  // The side is chosen by the middle of the car, so that the wedge never ends up between its wheels.
+  const polowa = 4.3 * Math.min(1, 1.08 * (lz / k.b + 0.5)), s = Math.sign((p.x - k.x) * Math.cos(k.kat) - (p.z - k.z) * Math.sin(k.kat)) || 1, brak = Math.min(1.2, polowa - lx * s); if (brak <= 0) return;
+  const nx = Math.cos(k.kat) * s, nz = -Math.sin(k.kat) * s, vn = p.vx * nx + p.vz * nz;
   p.x += nx * brak; p.z += nz * brak; if (vn < 0) { p.vx -= vn * nx; p.vz -= vn * nz; }
 }
 
@@ -430,7 +431,7 @@ function sunie(r, dt) { // movement on furniture, falling off the edge and frict
 export const FIGURKA = { prog: 34, kulki: [2, 6.5, 11] };
 function krokFigurki(r, ciala, czas, dt) {
   if (r.uderzony || r.vx || r.vz) sunie(r, dt);
-  const kulki = r.uderzony ? FIGURKA.kulki.map((o) => ({ x: r.x + Math.sin(r.pada) * o, z: r.z + Math.cos(r.pada) * o, r: 2 })) : [r]; let zdarzenie = null;
+  const kulki = r.uderzony ? FIGURKA.kulki.map((o) => ({ x: r.x + Math.sin(r.pada) * o, z: r.z + Math.cos(r.pada) * o, r: r.wzor === 'slon' ? 3.2 : 2 })) : r.wzor === 'slon' ? [r, { x: r.x + Math.sin(r.pada) * 4.2, z: r.z + Math.cos(r.pada) * 4.2, r: 2.2 }] : [r]; let zdarzenie = null;
   for (const c of ciala) for (const k of kulki) {
     if (Math.abs(c.y - r.y) > 5) continue;
     const dx = c.x - k.x, dz = c.z - k.z, d = Math.hypot(dx, dz) || 1, wejscie = k.r + c.r - d; if (wejscie <= 0) continue;

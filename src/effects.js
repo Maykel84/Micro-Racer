@@ -1,5 +1,6 @@
 // Particles and clouds: dust, splashes, crumbs from under the wheels.
 import * as THREE from './three.js';
+import { nowePlotno } from './device.js';
 
 const ILE = 220, ILE_CHMUR = 56;
 const BARWY = { piasek: ['#e9bd72', '#fff0c4', '#c48f48'], okruchy: ['#c98a45', '#e6bd80'], cukier: ['#ffffff'], maka: ['#fffaf0'], ciastko: ['#c98a45', '#e6bd80', '#a8642c'], sol: ['#ffffff', '#e8e8ea'], woda: ['#cfe6ee', '#ffffff'], mleko: ['#fffdf6'], kakao: ['#5b2f17', '#7a4526'], sos: ['#b82a12', '#d8502c'], zupa: ['#7fa02c', '#a5c04a'], olej: ['#c88a10', '#e0a828'], szampon: ['#e86fb0', '#ffd3ea', '#ffffff'], mydliny: ['#ffffff', '#e4f4fa'], zel: ['#3fb8d8', '#a8e4f2'], odzywka: ['#fff2dc', '#f3d9b0'], recznik: ['#f0b323'], pasta: ['#ffffff', '#5fc6e8'], papier: ['#f6b9cd', '#fbd9e4'],
@@ -14,7 +15,7 @@ export function utworzEfekty(scena) {
   let nr = 0;
   scena.add(bryly);
 
-  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), x = c.getContext('2d');
+  const c = nowePlotno(128, 128), x = c.getContext('2d');
   for (let i = 0; i < 26; i++) { const k = i * 2.4, d = 30 * Math.sqrt(i / 26), px = 64 + Math.cos(k) * d, py = 64 + Math.sin(k) * d, g = x.createRadialGradient(px, py, 0, px, py, 30); g.addColorStop(0, 'rgb(255 255 255 / .34)'); g.addColorStop(1, 'rgb(255 255 255 / 0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
   const tex = new THREE.CanvasTexture(c);
   const chmury = Array.from({ length: ILE_CHMUR }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; s.renderOrder = 200; scena.add(s); return { s, zycie: 0 }; });

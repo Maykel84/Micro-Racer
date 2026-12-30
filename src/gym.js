@@ -1,12 +1,13 @@
 // How the gym looks: hall, running track surface, machines, posters and moving gear. The route is in tracks/gym.js and gymEquipment.js computes the movement.
 import * as THREE from './three.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TOR, TRASA, BRAMKI, naBandzie } from './track.js';
+import { TOR, TRASA, BRAMKI, naBandzie, podpora } from './track.js';
 import { siatka, std, lakier, scal } from './kitchenFurniture.js';
 import { v, v2, szum, plotno, kostka, kaczuszka } from './drawings.js';
 import { ubranie } from './laundry.js';
 import { kaczka } from './bathroom.js';
 import { linaSkakanki, wysFali } from './gymEquipment.js';
+import { nowePlotno } from './device.js';
 
 const H = 262, BARWY = ['#e23b2e', '#1f6fd0', '#f2b90f', '#2f9e5b', '#e8ecef', '#ef7a1a'];
 const Q = new THREE.Quaternion(), GORA = v(0, 1, 0), napis = (c, tekst, x, y, rozmiar, kolor = '#fff', wyrownaj = 'center', szer) => { c.fillStyle = kolor; c.font = `900 ${rozmiar}px system-ui, sans-serif`; c.textAlign = wyrownaj; c.fillText(tekst, x, y, szer); };
@@ -202,13 +203,15 @@ function plakaty(g, W, D) {
 }
 
 // ---------- Gates: posts of stacked plates and a rubber exercise band
+// On the ropes a wave throws the cars up, so the band hangs higher there.
+export const wyzszaBramka = (b) => (podpora(b.x, b.z, b.y + 1)?.pow.typ === 'liny' ? 7 : 0);
 export function bramkiZTalerzy(wys) {
   const g = new THREE.Group(), o = new THREE.Object3D(), baza = new THREE.Object3D(); baza.add(o);
   const czesci = { talerz: { geo: talerzGeo(2.5, 1.15), mat: std('#ffffff', 0.5), gdzie: [] }, slup: { geo: new THREE.CylinderGeometry(0.6, 0.6, wys, 14).translate(0, wys / 2, 0), mat: stal, gdzie: [] }, tasma: { geo: new THREE.BoxGeometry(1, 1.3, 0.12), mat: std('#ffffff', 0.7), gdzie: [] } };
   const poloz = (typ, x, y, sk = [1, 1, 1], rz = 0, kolor = '#ffffff') => { o.position.set(x, y, 0); o.scale.set(...sk); o.rotation.set(0, 0, rz); baza.updateMatrixWorld(true); czesci[typ].gdzie.push([o.matrixWorld.clone(), kolor]); };
   BRAMKI.forEach((b, nr) => {
-    baza.position.set(b.x, b.y, b.z); baza.rotation.y = b.kat; const p = (t) => [-b.pol + 2 * b.pol * t, wys - 1.6 + 1.6 * (2 * t - 1) ** 2];
-    for (const s of [1, -1]) { poloz('slup', s * b.pol, 0); for (let i = 0; i < 5; i++) poloz('talerz', s * b.pol, i * 1.15, [1 - i * 0.12, 1, 1 - i * 0.12], 0, BARWY[(nr + i) % 6]); }
+    baza.position.set(b.x, b.y, b.z); baza.rotation.y = b.kat; const wyzej = wyzszaBramka(b), p = (t) => [-b.pol + 2 * b.pol * t, wys + wyzej - 1.6 + 1.6 * (2 * t - 1) ** 2];
+    for (const s of [1, -1]) { poloz('slup', s * b.pol, 0, [1, 1 + wyzej / wys, 1]); for (let i = 0; i < 5; i++) poloz('talerz', s * b.pol, i * 1.15, [1 - i * 0.12, 1, 1 - i * 0.12], 0, BARWY[(nr + i) % 6]); }
     for (let i = 0; i < 10; i++) { const [xa, ya] = p(i / 10), [xb, yb] = p((i + 1) / 10); poloz('tasma', (xa + xb) / 2, (ya + yb) / 2, [Math.hypot(xb - xa, yb - ya) + 0.1, 1, 1], Math.atan2(yb - ya, xb - xa), BARWY[nr % 6]); }
   });
   for (const { geo, mat, gdzie } of Object.values(czesci)) { const m = new THREE.InstancedMesh(geo, mat, gdzie.length), c = new THREE.Color(); gdzie.forEach(([x, k], i) => { m.setMatrixAt(i, x); m.setColorAt(i, c.set(k)); }); m.castShadow = m.receiveShadow = true; g.add(m); }
@@ -234,13 +237,13 @@ export function ruchomaSilownia(scena) {
   // treadmill: two belts and a screen with arrows
   const pas = plotno(256, 256, (c) => { c.fillStyle = '#26282c'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#34373c'; for (let i = 0; i < 8; i++) c.fillRect(i * 32, 0, 3, 256); c.strokeStyle = '#f2b90f'; c.lineWidth = 20; c.beginPath(); c.moveTo(92, 66); c.lineTo(158, 128); c.lineTo(92, 190); c.stroke(); }); pas.wrapS = THREE.RepeatWrapping;
   const SZ = (b.z1 - b.z0) / 2, pasy = [0, 1].map((i) => { const map = pas.clone(); map.needsUpdate = true; const DL = b.x1 - b.x0, m = siatka(new THREE.PlaneGeometry(DL, SZ - 0.6).rotateX(-Math.PI / 2), std('#ffffff', 0.8, { map }), false); map.repeat.set(DL / 29, 1); dodaj(m, (b.x0 + b.x1) / 2, b.y + 0.02, b.z0 + SZ * (i + 0.5)); return { map, z: b.z0 + SZ * (i + 0.5) }; });
-  const ekran = Object.assign(document.createElement('canvas'), { width: 512, height: 224 }), c = ekran.getContext('2d'), tex = new THREE.CanvasTexture(ekran); tex.colorSpace = THREE.SRGBColorSpace; const mE = new THREE.Mesh(new THREE.PlaneGeometry(45, 20), new THREE.MeshBasicMaterial({ map: tex, color: '#dddddd' })); mE.rotation.y = -Math.PI / 2; dodaj(mE, 506.8, 56, 60);
+  const ekran = nowePlotno(512, 224), c = ekran.getContext('2d'), tex = new THREE.CanvasTexture(ekran); tex.colorSpace = THREE.SRGBColorSpace; const mE = new THREE.Mesh(new THREE.PlaneGeometry(45, 20), new THREE.MeshBasicMaterial({ map: tex, color: '#dddddd' })); mE.rotation.y = -Math.PI / 2; dodaj(mE, 506.8, 56, 60);
   const rysujEkran = (kier) => { c.fillStyle = '#0e1a22'; c.fillRect(0, 0, 512, 224); for (const [i, x] of [128, 384].entries()) { const dobry = (i ? 1 : -1) * kier > 0; c.fillStyle = dobry ? '#38d977' : '#ff4b3a'; c.save(); c.translate(x, 92); if (!dobry) c.rotate(Math.PI); c.beginPath(); c.moveTo(0, -74); c.lineTo(66, 0); c.lineTo(26, 0); c.lineTo(26, 70); c.lineTo(-26, 70); c.lineTo(-26, 0); c.lineTo(-66, 0); c.fill(); c.restore(); napis(c, dobry ? 'Z PRĄDEM' : 'POD PRĄD', x, 208, 32, '#fff'); } c.fillStyle = '#3b5260'; c.fillRect(253, 14, 6, 196); tex.needsUpdate = true; }; let dawnyKier = 0;
   // row of treadmills: every belt runs its own way and the screen shows the speed
   const strzalki = (kolor) => { const t = plotno(256, 256, (c) => { c.fillStyle = '#1f2125'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#2d3035'; for (let i = 0; i < 8; i++) c.fillRect(i * 32, 0, 4, 256); c.strokeStyle = kolor; c.lineWidth = 34; c.beginPath(); c.moveTo(70, 24); c.lineTo(178, 128); c.lineTo(70, 232); c.stroke(); }); t.wrapS = THREE.RepeatWrapping; return t; };
   const rzad = TOR.rzad.map((r) => {
     const DL = r.x1 - r.x0, map = strzalki(r.v > 0 ? '#38d977' : '#ff4b3a'); const m = siatka(new THREE.PlaneGeometry(DL, r.z1 - r.z0 - 2).rotateX(-Math.PI / 2), std('#ffffff', 0.8, { map }), false); dodaj(m, (r.x0 + r.x1) / 2, r.y + 0.03, (r.z0 + r.z1) / 2);
-    const e = Object.assign(document.createElement('canvas'), { width: 512, height: 192 }), t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; const w = new THREE.Mesh(new THREE.PlaneGeometry(43, 16), new THREE.MeshBasicMaterial({ map: t, color: '#dddddd' })); w.rotation.y = Math.PI / 2; dodaj(w, (r.v > 0 ? r.x1 : r.x0) + 2.1, 51.5, (r.z0 + r.z1) / 2);
+    const e = nowePlotno(512, 192), t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; const w = new THREE.Mesh(new THREE.PlaneGeometry(43, 16), new THREE.MeshBasicMaterial({ map: t, color: '#dddddd' })); w.rotation.y = Math.PI / 2; dodaj(w, (r.v > 0 ? r.x1 : r.x0) + 2.1, 51.5, (r.z0 + r.z1) / 2);
     return { ...r, DL, map, k: e.getContext('2d'), t, dawny: 0 };
   });
   const ustawRzad = ({ czas: ile, mnoznik }) => { for (const r of rzad) {
@@ -265,7 +268,7 @@ export function ruchomaSilownia(scena) {
   const siodlo = new THREE.Group(); siodlo.add(siatka(kostka(si.a, 0.7, si.b, 0.6), std('#d23a2c', 0.6))); { const s = new THREE.Shape([[-4, -3], [0, 3], [4, -3], [4, 0], [0, 6], [-4, 0]].map(([x, y]) => v2(x, y))), m = siatka(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), std('#ffffff', 0.7), false); m.position.set(0, 0.74, 1); siodlo.add(m); siodlo.userData.strzalka = m; } scena.add(siodlo);
   // the coach does squats and counts laps, and the scales comment
   const trener = new THREE.Group(), ptak = kaczka('trener'); ptak.scale.setScalar(12); const wysPtaka = -new THREE.Box3().setFromObject(ptak).min.y; trener.add(ptak); trener.rotation.y = Math.PI; trener.position.set(395, 60, 575); scena.add(trener);
-  const tablica = (szer, wys, px, x, y, z, kat) => { const e = Object.assign(document.createElement('canvas'), { width: px, height: Math.round((px * wys) / szer) }), t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(szer, wys), new THREE.MeshBasicMaterial({ map: t, color: '#dddddd' })), r = siatka(new THREE.BoxGeometry(szer + 3, wys + 3, 2), czarny); m.rotation.y = r.rotation.y = kat; dodaj(m, x + Math.sin(kat) * 1.2, y, z + Math.cos(kat) * 1.2); dodaj(r, x, y, z); return { k: e.getContext('2d'), t, dawny: '' }; };
+  const tablica = (szer, wys, px, x, y, z, kat) => { const e = nowePlotno(px, Math.round((px * wys) / szer)), t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(szer, wys), new THREE.MeshBasicMaterial({ map: t, color: '#dddddd' })), r = siatka(new THREE.BoxGeometry(szer + 3, wys + 3, 2), czarny); m.rotation.y = r.rotation.y = kat; dodaj(m, x + Math.sin(kat) * 1.2, y, z + Math.cos(kat) * 1.2); dodaj(r, x, y, z); return { k: e.getContext('2d'), t, dawny: '' }; };
   const wynik = tablica(52, 26, 512, 456, 77, 575, Math.PI), waga = tablica(40, 22, 512, 150, 68, 5, 0);
   const pisz = (t, gora, dol, kolor) => { if (t.dawny === gora + dol) return; t.dawny = gora + dol; const { width: w, height: h } = t.k.canvas; t.k.fillStyle = '#101820'; t.k.fillRect(0, 0, w, h); napis(t.k, gora, w / 2, h * 0.46, 92, kolor, 'center', w - 30); napis(t.k, dol, w / 2, h * 0.84, 52, '#fff', 'center', w - 30); t.t.needsUpdate = true; };
   let haslo = HASLA[0], doKiedy = 0, czas = 0;

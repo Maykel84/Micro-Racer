@@ -4,7 +4,7 @@ import { T } from './language.js';
 import { krok, raport, zaDlugo } from './device.js';
 
 const PORADY = [
-  'Przytrzymaj hamulec ręczny w zakręcie, a autko wejdzie w poślizg',
+  'Krótko wciśnij hamulec ręczny w zakręcie, a autko wejdzie w poślizg. Trzymany dłużej zatrzyma je w miejscu',
   'Wypadnięcie z toru kosztuje mniej niż czekanie na ominiętą bramkę',
   'Kaczki zawsze mają pierwszeństwo',
   'Olej jest śliski przez 3 sekundy. Kontruj, zamiast hamować',

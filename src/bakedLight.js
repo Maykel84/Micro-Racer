@@ -19,11 +19,11 @@ export function plikSwiatla(nazwa) {
     const n = new Float32Array(dane, 0, 8), ile = n[4] * n[5] * n[6] * 4;
     const mapa = (od) => { const t = new THREE.Data3DTexture(new Uint8Array(dane, od, ile), n[4], n[5], n[6]); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
     return { n, barwa: mapa(32), strona: mapa(32 + ile) };
-  }));
+  }).catch((e) => { wczytane.delete(nazwa); throw e; }));
   return wczytane.get(nazwa);
 }
 export async function wczytajSwiatlo(nazwa, barwnosc = 0.6) {
-  if (LEKKO) for (const [n, plik] of wczytane) if (n !== nazwa) { wczytane.delete(n); plik.then((s) => { s.barwa.dispose(); s.strona.dispose(); }); } // a phone keeps the light of one room only
+  if (LEKKO) for (const [n, plik] of wczytane) if (n !== nazwa) { wczytane.delete(n); plik.then((s) => { s.barwa.dispose(); s.strona.dispose(); }, () => {}); } // a phone keeps the light of one room only
   swiatlo.swBarwnosc.value = barwnosc;
   if (!nazwa) { swiatlo.swSila.value = 0; return; }
   const { n, barwa, strona } = await plikSwiatla(nazwa);

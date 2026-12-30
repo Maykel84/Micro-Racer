@@ -159,7 +159,7 @@ export function utworzDzwiek(nowyKontekst = () => new AudioContext()) {
       if (wlaczone.muzyka) muzyka.aktualizuj();
       const f = 34 + obroty * 25; for (const { x, krotnosc } of silnik.o) u(x.frequency, f * krotnosc, 0.03);
       u(silnik.f.frequency, 260 + obroty * 190 + (gaz ? 500 : 0)); u(silnik.g.gain, p.upadek?.lezy ? 0 : gaz ? 0.17 : 0.09, 0.08);
-      const slizg = naZiemi && !p.grunt && v > 18 ? Math.min(1, Math.max(0, Math.abs(p.poslizg) - 0.16) * 2.2) : 0;
+      const slizg = naZiemi && !p.grunt && v > 18 ? Math.min(1, Math.max(0, Math.abs(p.poslizg) - 0.16) * 2.2 + 0.6 * (p.blokada ?? 0)) : 0;
       u(pisk.g.gain, slizg * 0.28); u(pisk.f.frequency, 1700 + v * 9);
       const [barwa, moc] = { woda: [1500, 0.35], mleko: [1300, 0.35], kakao: [1100, 0.35], olej: [600, 0.18], sol: [4200, 0.4], cukier: [4600, 0.28], okruchy: [2600, 0.35], ciastko: [2600, 0.35], maka: [700, 0.3], magnezja: [800, 0.25], szampon: [1200, 0.3], mydliny: [900, 0.15], zel: [500, 0.4], odzywka: [500, 0.4], recznik: [600, 0.25], papier: [3200, 0.35], pasta: [450, 0.4], liscie: [3400, 0.3], fredzle: [700, 0.3], puzzle: [2100, 0.45], szybka: [5200, 0.2], wosk: [420, 0.35], piasek: [1900, 0.5], woskTwardy: [1000, 0.12] }[p.grunt] ?? [420, 0.05];
       u(toczenie.f.frequency, barwa); u(toczenie.g.gain, naZiemi ? moc * Math.min(1, v / 60) : 0);

@@ -1,5 +1,5 @@
 // Car paint: every car is drawn on one image with five views. MM84 (Moto Madness 84) is an invented make.
-import { LEKKO, OSZCZEDNIE } from './device.js';
+import { LEKKO, PLOTNO, nowePlotno } from './device.js';
 
 // metal: share of metallic shine. White and yellow stay plain, because metal would turn them grey.
 export const LAKIERY = [
@@ -40,9 +40,9 @@ class Malowanie {
   constructor(kolor, { wys, jakosc, imie = '' }) {
     this.tablica = imie; // text on the licence plate
     this.metal = LAKIERY.find((l) => l.kolor === kolor)?.metal ?? 0.55;
-    if (LEKKO) jakosc *= OSZCZEDNIE ? 0.35 : 0.5;
+    if (LEKKO) jakosc *= PLOTNO;
     this.j = jakosc; this.ky = PY / wys;
-    const plotno = () => Object.assign(document.createElement('canvas'), { width: SZER * jakosc, height: WYS * jakosc }).getContext('2d');
+    const plotno = () => nowePlotno(SZER * jakosc, WYS * jakosc).getContext('2d');
     this.barwa = plotno();   // colour
     this.cechy = plotno();   // R = roughness, G = metalness, B = glow
     this.kolor = kolor;

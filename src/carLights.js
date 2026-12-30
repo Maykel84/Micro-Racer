@@ -1,12 +1,13 @@
 // Car lights: every car has its own lamp shape, colour and signature at the front and rear. The lamps are real shapes attached to the body.
 import * as THREE from './three.js';
 import { trafWBryle } from './bodyRays.js';
+import { nowePlotno } from './device.js';
 
 const TAU = Math.PI * 2, bialy = (barwa, moc) => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: barwa, emissiveIntensity: moc, roughness: 0.25 });
 let plamy = null;
 function mapy() { // a soft glow and a beam of light on the ground ahead of the car
   if (plamy) return plamy;
-  const maluj = (w, h, f) => { const p = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = p.getContext('2d'), o = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 255 * Math.max(0, Math.min(1, f((x + 0.5) / w, (y + 0.5) / h))), n = (y * w + x) * 4; o.data[n] = o.data[n + 1] = o.data[n + 2] = v; o.data[n + 3] = 255; } c.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(p); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const maluj = (w, h, f) => { const p = nowePlotno(w, h), c = p.getContext('2d'), o = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 255 * Math.max(0, Math.min(1, f((x + 0.5) / w, (y + 0.5) / h))), n = (y * w + x) * 4; o.data[n] = o.data[n + 1] = o.data[n + 2] = v; o.data[n + 3] = 255; } c.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(p); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const g = (t) => t * t * (3 - 2 * t), odciecie = (a, b, t) => g(Math.max(0, Math.min(1, (t - a) / (b - a))));
   plamy = { poswiata: maluj(64, 64, (x, y) => { const d = Math.hypot(x - 0.5, y - 0.5) * 2; return 0.85 * Math.max(0, 1 - d) ** 3 + 0.25 * Math.max(0, 1 - Math.abs(y - 0.5) * 22) * Math.max(0, 1 - d) ** 1.5; }),
     smuga: maluj(96, 128, (x, y) => { const t = 1 - y, s = 0.13 + 0.3 * t; return [0.3, 0.7].reduce((a, m) => a + Math.exp(-(((x - (0.5 + (m - 0.5) * (1 + t * 0.4))) / s) ** 2) * 2.2), 0) * odciecie(0, 0.12, t) * odciecie(1, 0.35, t) * odciecie(0, 0.14, x) * odciecie(1, 0.86, x) * 0.62; }) };

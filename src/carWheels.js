@@ -32,7 +32,7 @@ export function scal(czesci) {
 const ksztalty = {};
 export function kolo(r, w, mat, styl) {
   const g = new THREE.Group(), klucz = `${styl} ${r} ${w}`, nazwa = (m) => Object.keys(mat).find((k) => mat[k] === m) ?? m;
-  if (!ksztalty[klucz]) { const grupy = new Map(); for (const o of zbudujKolo(r, w, mat, styl).children) { const n = nazwa(o.material); grupy.set(n, [...(grupy.get(n) ?? []), o]); } ksztalty[klucz] = [...grupy].map(([n, czesci]) => [n, scal(czesci)]); }
+  if (!ksztalty[klucz]) { const grupy = new Map(); for (const o of zbudujKolo(r, w, mat, styl).children) { const n = nazwa(o.material); grupy.set(n, [...(grupy.get(n) ?? []), o]); } ksztalty[klucz] = [...grupy].map(([n, czesci]) => [n, scal(czesci)]); for (const [, g] of ksztalty[klucz]) g.userData.wspolny = true; } // equal wheels of other cars use it too
   for (const [n, geo] of ksztalty[klucz]) g.add(new THREE.Mesh(geo, mat[n] ?? n));
   return g;
 }

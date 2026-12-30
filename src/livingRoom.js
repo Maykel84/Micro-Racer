@@ -9,6 +9,7 @@ import { miekki, poduszkiSofy } from './cushions.js';
 import { v, v2, szum, plotno, kostka, lakierMat, KARTKI, kaczuszka, pocztowka } from './drawings.js';
 import { kotek, ogonKota, mis } from './animals.js';
 import { siatka, std, lakier, ksztalt, prostokat, plyta, scal } from './kitchenFurniture.js';
+import { nowePlotno } from './device.js';
 
 const brzegi = (p) => [p.x - p.a / 2, p.x + p.a / 2, p.z - p.b / 2, p.z + p.b / 2];
 const jakie = (typ) => TOR.powierzchnie.filter((p) => p.typ === typ);
@@ -222,7 +223,7 @@ const TEKSTY = {
 const NUDA = ['Świetna pogoda na wyścig po meblach.', 'Przypominamy: na sofie nie jemy.', 'W przerwie prognoza: w salonie bez wiatru.'];
 
 export function ruchomySalon(scena) {
-  const soundbar = TOR.soundbar, ekran = Object.assign(document.createElement('canvas'), { width: 640, height: 360 }), c = ekran.getContext('2d'), tex = new THREE.CanvasTexture(ekran); tex.colorSpace = THREE.SRGBColorSpace;
+  const soundbar = TOR.soundbar, ekran = nowePlotno(640, 360), c = ekran.getContext('2d'), tex = new THREE.CanvasTexture(ekran); tex.colorSpace = THREE.SRGBColorSpace;
   const tv = new THREE.Mesh(new THREE.PlaneGeometry(140, 79), new THREE.MeshBasicMaterial({ map: tex, color: '#d0d0d0' })); tv.position.set(286, soundbar.y + 50.5, 7.6); scena.add(tv);
   let tekst = NUDA[0], doKiedy = 0, ostatnio = -9, czas = 0;
   const rysuj = (t) => {

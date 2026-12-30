@@ -2,7 +2,8 @@
 // Coordinates as in the track plan: x to the right, z into the room, y up, in centimetres.
 import { wczytajSwiatlo, plikSwiatla } from './bakedLight.js';
 import * as THREE from './three.js';
-import { LEKKO, OSZCZEDNIE, PLOTNO, odchudz } from './device.js';
+import { LEKKO, OSZCZEDNIE, PLOTNO, nowePlotno, odchudz } from './device.js';
+import { ponawiaj, zapamietane } from './files.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { zbudujPodloge } from './props.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -25,7 +26,7 @@ const los = losowe(7);
 const miedzy = (a, b) => a + (b - a) * los();
 
 function obrazek(szer, wys, rysuj) {
-  const c = Object.assign(document.createElement('canvas'), { width: szer * PLOTNO, height: wys * PLOTNO }), x = c.getContext('2d');
+  const c = nowePlotno(szer * PLOTNO, wys * PLOTNO), x = c.getContext('2d');
   x.scale(PLOTNO, PLOTNO); rysuj(x, szer, wys);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   return t;
@@ -151,18 +152,18 @@ function sciereczka() {
 export async function zbudujKuchnie(scena, renderer) {
   const wczytaj = new GLTFLoader(), obraz = new THREE.TextureLoader();
   const tekstura = async (nazwa, cm, obrot, barwna) => {
-    const t = await obraz.loadAsync(`./assets/textures${LEKKO ? '-light' : ''}/${nazwa}.webp`);
+    const t = await ponawiaj(() => obraz.loadAsync(`./assets/textures${LEKKO ? '-light' : ''}/${nazwa}.webp`));
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.rotation = obrot; t.repeat.set(1 / cm, 1 / cm); t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     if (barwna) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
   const pamiec = {}; // textures and models are loaded once, only when needed
-  const raz = (klucz, f) => (pamiec[klucz] ??= f());
+  const raz = (klucz, f) => zapamietane(pamiec, klucz, f);
   const material = (nazwa, cm, obrot = 0) => raz(nazwa, async () => {
     const [map, normalMap, roughnessMap] = await Promise.all([tekstura(`${nazwa}_diffuse`, cm, obrot, true), tekstura(`${nazwa}_nor_gl`, cm, obrot), tekstura(`${nazwa}_rough`, cm, obrot)]);
     return { map, normalMap, roughnessMap };
   });
-  const model = (n) => raz(`model ${n}`, () => wczytaj.loadAsync(`./assets/models${LEKKO ? '-light' : ''}/${n}.glb`));
+  const model = (n) => raz(`model ${n}`, () => ponawiaj(() => wczytaj.loadAsync(`./assets/models${LEKKO ? '-light' : ''}/${n}.glb`)));
   const spisRzeczy = (tor) => tor.przedmioty ?? tor.rzeczy;
   // Starts loading the files of a track ahead of time. Building it later takes them from memory.
   function przygotuj(tor = TOR) {
@@ -173,7 +174,7 @@ export async function zbudujKuchnie(scena, renderer) {
     return Promise.all(wspolne);
   }
   przygotuj().catch(() => { /* the same error is reported when the track is built */ });
-  const hdr = await new HDRLoader().loadAsync('./assets/lighting/kitchen.hdr');
+  const hdr = await ponawiaj(() => new HDRLoader().loadAsync('./assets/lighting/kitchen.hdr'));
 
   // Background and reflections: a panoramic photo of a real room, slightly blurred.
   hdr.mapping = THREE.EquirectangularReflectionMapping;
@@ -210,7 +211,7 @@ export async function zbudujKuchnie(scena, renderer) {
   // On a phone, models of the previous track leave the memory.
   function zwolnij() {
     if (!LEKKO) return; const potrzebne = new Set(spisRzeczy(TOR).map((p) => `model ${p[0]}`));
-    for (const klucz of Object.keys(pamiec)) if (klucz.startsWith('model ') && !potrzebne.has(klucz)) { const m = pamiec[klucz]; delete pamiec[klucz]; m.then(({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const t of Object.values(o.material)) if (t?.isTexture) { t.dispose(); t.image?.close?.(); } })); }
+    for (const klucz of Object.keys(pamiec)) if (klucz.startsWith('model ') && !potrzebne.has(klucz)) { const m = pamiec[klucz]; delete pamiec[klucz]; m.catch(() => ({ scene: new THREE.Group() })).then(({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const t of Object.values(o.material)) if (t?.isTexture) { t.dispose(); t.image?.close?.(); } })); }
   }
   async function zbudujTor() {
     zwolnij();

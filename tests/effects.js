@@ -1,4 +1,5 @@
 // Checks every effect on the track one by one: node tests/effects.js
+import { nowyPojazd, krokPojazdu } from '../src/vehicle.js';
 import { nowySwiat, krokSwiata, MAKS_POMARANCZY } from '../src/world.js';
 import { TOR, KOLIZJE, REKWIZYTY, PLAMY, najblizszyPunkt, SZEROKOSC_TORU, BRAMKI, TRASA, DROGI_POMARANCZY, PODLOGA, ustawTor } from '../src/track.js';
 
@@ -34,6 +35,11 @@ sprawdz('flour slows down but barely slips', wyniki.maka.v < wyniki.sucho.v - 20
 // Oil: 3 s, spins without counter-steering, can be held with space
 const olejowa = { ...wolne, x: 60, sek: 2.9, v: 70, plamy: [{ typ: 'olej', x: 66, z: 140, rx: 6, rz: 6, moc: 1 }] };
 const kurs = (p) => { let e = Math.PI / 2 - p.kat; return Math.atan2(Math.sin(e), Math.cos(e)); };
+// The handbrake held longer stops the car on the spot, straight ahead and out of a drift, also with the throttle pressed.
+{
+  const stoi = (we, sek) => { const p = nowyPojazd({ x: 0, z: 0, kat: 0 }); p.vz = 85; let t = 0; while (t < sek && Math.hypot(p.vx, p.vz) > 1) { krokPojazdu(p, { gaz: 1, hamulec: 0, skret: 0, reczny: 1, ...we }, DT); t += DT; } const kiedy = t; for (let i = 0; i < 60; i++) krokPojazdu(p, { gaz: 1, hamulec: 0, skret: 0, reczny: 1, ...we }, DT); return Math.hypot(p.vx, p.vz) < 1 ? kiedy : 99; };
+  const prosto = stoi({}, 3), zDriftu = stoi({ skret: 1 }, 3); sprawdz('held handbrake stops the car', prosto < 0.9 && zDriftu > 0.8 && zDriftu < 1.7, `straight ${prosto.toFixed(2)} s, from a drift ${zDriftu.toFixed(2)} s`);
+}
 const kontra = (reczny) => (p) => ({ gaz: 1, hamulec: 0, reczny: p.olej > 0 ? reczny : 0, skret: Math.abs(kurs(p) - p.obrot * 0.25) < 0.05 ? 0 : Math.sign(kurs(p) - p.obrot * 0.25) });
 const odch = (r) => maks(r.slad.filter((p) => !p.upadek), (p) => Math.abs(kurs(p)));
 const bez = przejazd({ ...olejowa, wejscie: GAZ }), zKontra = przejazd({ ...olejowa, wejscie: kontra(1) }), samaKontra = przejazd({ ...olejowa, wejscie: kontra(0) });

@@ -35,7 +35,7 @@ Then open http://localhost:8000. You need a browser with WebGL 2, such as a curr
 | Steer | ← → or A D | left stick or D-pad | left thumb |
 | Accelerate | ↑ or W | RT or A | Gas circle |
 | Brake, reverse | ↓ or S | LT or B | Stop circle, which turns into R once the car stands still |
-| Handbrake | Space | X, LB or RB | hidden, can be shown from the menu |
+| Handbrake: a tap in a turn starts a drift, held longer it stops the car | Space | X, LB or RB | circle above the brake |
 | Restart | R | Start | in the menu |
 
 Connect a gamepad and press any button on it to start using it. On phones the race works in landscape only; the title page also works upright. Phones show only the most important things on the screen; the menu brings the rest back.
@@ -73,6 +73,7 @@ The tests run in Node.js and need no installation.
 ```
 node tests/playroom.js
 TOR=lazienka node tests/race.js 1
+node tests/phoneMemory.js http://127.0.0.1:8000   # every track on a phone: loads and fits in memory (needs Playwright)
 ```
 
 The `TOR` variable selects the track by its internal id: `kuchnia` (kitchen), `lazienka` (bathroom), `salon` (living room), `silownia` (gym) or `pokoj` (playroom).

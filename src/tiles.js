@@ -1,12 +1,12 @@
 // Tiles drawn in code. Kitchen: white 15 x 7.5 cm brick tiles and a patterned strip. Bathroom: sea-green rectangles on the walls and a grid on the floor.
 // The image covers 60 x 45 cm and repeats without a seam.
 import * as THREE from './three.js';
-import { PLOTNO } from './device.js';
+import { PLOTNO, nowePlotno } from './device.js';
 
 const SZER = 60, WYS = 45, PX = 25.6 * PLOTNO, FUGA = 0.28;
 
 export function kafle(gladkosc = 8, wzor = 'kuchnia') {
-  const plotno = () => { const c = Object.assign(document.createElement('canvas'), { width: SZER * PX, height: WYS * PX }).getContext('2d'); c.scale(PX, PX); return c; };
+  const plotno = () => { const c = nowePlotno(SZER * PX, WYS * PX).getContext('2d'); c.scale(PX, PX); return c; };
   const kolor = plotno(), relief = plotno(), szorstkosc = plotno();
   let ziarno = 7; const los = () => { ziarno = (ziarno * 16807) % 2147483647; return ziarno / 2147483647; };
   for (const [c, tlo] of [[kolor, '#b9b3a8'], [relief, '#000'], [szorstkosc, '#e8e8e8']]) { c.fillStyle = tlo; c.fillRect(0, 0, SZER, WYS); }

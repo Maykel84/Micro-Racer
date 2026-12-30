@@ -20,7 +20,8 @@ export function wjazdDoRury(p) {
 
 export function krokRury(p, wejscie, dt, ciazenie, zglos) {
   const r = p.rura, { t } = r, { nach } = dnoTunelu(t, r.lz);
-  if (wejscie.hamulec) r.v = r.v > 0 ? Math.max(0, r.v - JAZDA.hamowanie * dt) : Math.max(-JAZDA.maksWstecz, r.v - JAZDA.przyspieszenie * 0.6 * dt);
+  if (wejscie.reczny && !(wejscie.hamulec && r.v > 0)) r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), JAZDA.reczny.hamowanie * dt);
+  else if (wejscie.hamulec) r.v = r.v > 0 ? Math.max(0, r.v - JAZDA.hamowanie * dt) : Math.max(-JAZDA.maksWstecz, r.v - JAZDA.przyspieszenie * 0.6 * dt);
   else if (wejscie.gaz) r.v += JAZDA.przyspieszenie * (1 - (Math.max(0, r.v) / JAZDA.maksPredkosc) ** 2) * dt;
   else r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), JAZDA.opor * dt);
   r.v -= ciazenie * 0.35 * nach * r.przod * dt;

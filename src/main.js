@@ -1,4 +1,5 @@
 // Start of the game and the main loop.
+import { uniesienie, ROZSTAW } from './carGround.js';
 import * as THREE from './three.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -25,7 +26,8 @@ import { T, przetlumaczStrone, tlumaczPlotna, nieprzetlumaczone } from './langua
 import { utworzTytul, OKRAZENIA } from './titlePage.js';
 import { utworzLadowanie } from './loading.js';
 import { utworzOkno } from './screenSize.js';
-import { LEKKO, OSZCZEDNIE, WERSJA, zaczynam, udaloSie, krok, zapiszBlad, zapomnijRaport, dawnyRaport, odchudz, utworzHoryzont } from './device.js';
+import { zmiescWLimicie, zmierz } from './memoryBudget.js';
+import { LEKKO, OSZCZEDNIE, WERSJA, powrot, zapamietajWyscig, sprobujLzej, zaczynam, udaloSie, krok, zapiszBlad, zapomnijRaport, dawnyRaport, odchudz, utworzHoryzont } from './device.js';
 import { noweZawody, nowaKolejnosc, workPlansz } from './championship.js';
 
 const $ = (id) => document.getElementById(id);
@@ -38,9 +40,15 @@ const MALY = telefon(), TEMPO = 0.8925, NAJMNIEJ = LEKKO ? 1.25 : 1; // NAJMNIEJ
 const PLANSZE = Object.keys(TORY).filter((n) => TORY[n].okrazenia); // race tracks, without the warm-up
 const nazwaToru = () => Object.keys(TORY).find((n) => TORY[n] === TOR);
 
+// A lost connection says nothing about the phone, so the graphics stay as they were. Anything else opens the race again one step lighter.
+function zawiodlo(blad, tekst) {
+  if (blad.siec) { udaloSie(); ladowanie.blad('Brak połączenia z internetem. Dotknij ekranu, żeby spróbować jeszcze raz.'); $('ladowanie').onclick = () => location.reload(); return; }
+  ladowanie.blad(sprobujLzej() ? 'Włączam lżejszą grafikę…' : tekst);
+}
+
 async function start() {
   przetlumaczStrone(); tlumaczPlotna(); ladowanie.porada();
-  const parametry = new URLSearchParams(location.search), wprost = TORY[parametry.get('tor')] ? parametry.get('tor') : null, naTest = parametry.has('test'); // ?tor=pokoj skips the title page
+  const parametry = new URLSearchParams(location.search), wprost = [parametry.get('tor'), powrot?.tor].find((n) => TORY[n]) ?? null, naTest = parametry.has('test'); // ?tor=pokoj skips the title page, and so does a race that failed to load a moment ago
   const wybor = {
     tryb: ['zawody', 'szybki'].includes(pamiec.daj('tryb')) ? pamiec.daj('tryb') : 'zawody', imie: (pamiec.daj('imie') ?? '').slice(0, 12), plansza: 'losowa',
     auto: SKLAD.find((r) => r.auto === pamiec.daj('auto'))?.auto ?? SKLAD[0].auto, kolor: LAKIERY.find((l) => l.kolor === pamiec.daj('kolor'))?.kolor ?? null, poziom: POZIOMY[pamiec.daj('poziom')] ? pamiec.daj('poziom') : 'latwy',
@@ -54,24 +62,29 @@ async function start() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scena = new THREE.Scene();
-  zaczynam(); krok('start', nazwaToru()); plotno.addEventListener('webglcontextlost', (e) => { e.preventDefault(); zgubiony = true; zapiszBlad('webgl context lost'); ladowanie.blad('Telefonowi zabrakło pamięci. Odśwież stronę, a gra włączy lżejszą grafikę.'); $('ladowanie').classList.remove('gotowe'); zaczynam(); });
+  zaczynam(); krok('start', nazwaToru()); plotno.addEventListener('webglcontextlost', (e) => { e.preventDefault(); zgubiony = true; zapiszBlad('webgl context lost'); $('ladowanie').classList.remove('gotowe'); zaczynam(); ladowanie.blad(sprobujLzej() ? 'Włączam lżejszą grafikę…' : 'Telefonowi zabrakło pamięci. Odśwież stronę, a gra włączy lżejszą grafikę.'); });
   let zgubiony = false;
   await ladowanie.etap('Wjeżdżamy do pokoju…', 0.05, 0.7);
   // Only the player's car is needed at first. The others load in the background, while the player is choosing.
   const modele = SKLAD.map((opis, i) => ({ opis, nr: i, auto: null, cien: null, kolejka: i, barwa: opis.kolor })); // the player first, then the rivals
   const imieRywala = rozdajImiona(SKLAD.length), kierowca = (m) => (m === modele[0] ? wybor.imie : imieRywala(m.nr, wybor.imie));
   let autko;
-  const zaladuj = (m) => { const imie = kierowca(m), wzor = `${m.barwa} ${imie}`; return m.wczytywany ??= zbudujAutko(m.barwa, m.opis.auto, imie).then((auto) => { odchudz(auto); m.auto = auto; m.malowany = wzor; auto.visible = false; }); }; // the model appears in the scene once its shadow is ready
+  // On a phone, cars that do not race leave the memory. Otherwise it would fill up a little with every new race.
+  const zwolnijAuta = (ile) => { if (LEKKO && !naTest) for (const m of modele.slice(ile)) if (m.auto) {
+    m.auto.userData.zwolnij(); m.auto.traverse((o) => { if (!o.geometry?.userData.wspolny) o.geometry?.dispose(); zbedne.push(...[o.material ?? []].flat()); }); scena.remove(m.auto); if (m.cien) { scena.remove(m.cien); m.cien.geometry.dispose(); m.cien.material.dispose(); }
+    m.auto = m.cien = m.wczytywany = null; } };
+  const zaladuj = (m) => { const imie = kierowca(m), wzor = `${m.barwa} ${imie}`; return m.wczytywany ??= zbudujAutko(m.barwa, m.opis.auto, imie).then((auto) => { odchudz(auto); m.auto = auto; m.malowany = wzor; auto.visible = false; }).catch((e) => { m.wczytywany = null; throw e; }); }; // the model appears in the scene once its shadow is ready
   const kolejnosc = () => { modele.sort((a, b) => (b.opis.auto === wybor.auto) - (a.opis.auto === wybor.auto) || a.kolejka - b.kolejka); autko = modele[0].auto; };
   const losujRywali = () => { for (const m of modele) m.kolejka = Math.random(); kolejnosc(); }; // three rivals from the whole garage
-  kolejnosc(); rozdajBarwy();
+  if (powrot) losujRywali(); else kolejnosc();
+  rozdajBarwy();
   // Every car has its own colour: the player's choice comes first, the rivals take their own or the nearest free one.
   function rozdajBarwy() {
     const zajete = new Set([wybor.kolor]); modele[0].barwa = wybor.kolor;
     for (const m of modele.slice(1)) { m.barwa = zajete.has(m.opis.kolor) ? null : m.opis.kolor; if (m.barwa) zajete.add(m.barwa); }
     for (const m of modele) if (!m.barwa) { m.barwa = LAKIERY.find((l) => !zajete.has(l.kolor) && !SKLAD.some((r) => r.kolor === l.kolor))?.kolor ?? LAKIERY.find((l) => !zajete.has(l.kolor)).kolor; zajete.add(m.barwa); }
   }
-  const [kuchnia] = await Promise.all([zbudujKuchnie(scena, renderer), ...(naTest ? modele : [modele[0]]).map(zaladuj)]);
+  const [kuchnia] = await Promise.all([zbudujKuchnie(scena, renderer), ...(naTest ? modele : modele.slice(0, wprost ? 4 : 1)).map(zaladuj)]);
   const wstaw = (m) => { if (m.auto && !m.cien) { m.cien = kuchnia.cien(0, 0, 5.6, AUTA[m.opis.auto].cien); m.cien.visible = false; scena.add(m.auto, m.cien); } };
   modele.forEach(wstaw); kolejnosc();
 
@@ -85,7 +98,7 @@ async function start() {
     if (LEKKO) { sprzatnij(); await new Promise((r) => { setTimeout(r, 60); }); } // a phone has no room for two tracks at once
     const nowa = await kuchnia.zbudujTor(); pylki.wlacz(zPylkami());
     rekwizyty = zbudujRekwizyty(nowa, kuchnia.cien); platki = utworzPlatki(nowa);
-    sprzatnij(); grupa = nowa; scena.add(grupa); odchudz(grupa); horyzont.nowaPlansza(grupa);
+    sprzatnij(); grupa = nowa; scena.add(grupa); odchudz(grupa); const ile = zmiescWLimicie(scena); if (ile) krok(`smaller pictures: ${ile}`); horyzont.nowaPlansza(grupa);
   }
   function sprzatnij() {
     if (grupa) { scena.remove(grupa); grupa.traverse((m) => { if (m.isInstancedMesh) m.dispose(); m.geometry?.dispose(); for (const x of [m.material ?? []].flat()) for (const t of Object.values(x)) if (t?.isTexture) t.dispose(); zbedne.push(...[m.material ?? []].flat()); }); } // a texture that is still needed goes back to the graphics card by itself
@@ -127,8 +140,9 @@ async function start() {
   function ustawModel(autko, cien, p, dawny, a, dt) {
     const m = THREE.MathUtils.lerp, u = p.upadek;
     if (Math.abs(dawny.pochyl - p.pochyl) > 3) a = 1; // end of the loop: 360 degrees is zero again
-    autko.position.set(m(dawny.x, p.x, a), 0.03 + m(dawny.y, p.y, a), m(dawny.z, p.z, a));
-    autko.quaternion.setFromAxisAngle(OS_Y, m(dawny.kat, p.kat, a)).multiply(q.setFromAxisAngle(OS_X, -p.pochyl)).multiply(q.setFromAxisAngle(OS_Z, p.beczka));
+    const w = (autko.userData.wyzej ??= [0, 0]); uniesienie(p, swiat).forEach((cel, i) => { w[i] = dt ? w[i] + (cel - w[i]) * Math.min(1, dt * (cel > w[i] ? 45 : 16)) : cel; }); // the nose and wheels ride over the start of a slope, a rail or a cable
+    autko.position.set(m(dawny.x, p.x, a), 0.03 + m(dawny.y, p.y, a) + (w[0] + w[1]) / 2, m(dawny.z, p.z, a));
+    autko.quaternion.setFromAxisAngle(OS_Y, m(dawny.kat, p.kat, a)).multiply(q.setFromAxisAngle(OS_X, -p.pochyl - Math.atan((w[0] - w[1]) / ROZSTAW))).multiply(q.setFromAxisAngle(OS_Z, p.beczka));
     if (u) autko.quaternion.premultiply(q.setFromAxisAngle(os.set(u.nz, 0, -u.nx), u.teta)); // tilt over the edge
     autko.visible = !u?.lezy || (u.toaleta && u.lezy < 1.65); cien.visible = autko.visible && !p.rura; // after hitting the floor only the cloud remains
     const pod = podpora(p.x, p.z, p.y), ziemia = pod ? pod.h : dnoPod(p.x, p.z), nad = Math.max(0, autko.position.y - ziemia);
@@ -190,7 +204,7 @@ async function start() {
   function pokazKlasyfikacje(s, lista) {
     $('klasyfikacja').hidden = !s.wyscig || !!s.meta; $('wyniki').hidden = !s.meta;
     if (!s.wyscig) return;
-    if (s.meta) { if (zawody && wczytuje !== nrWyscigu) { wczytuje = nrWyscigu; const n = zawody.kolejnosc[nrWyscigu + 1]; if (n) kuchnia.przygotuj(TORY[n]).catch(() => {}); } pokazWyniki(lista); return; } // the next track loads while the results are on the screen
+    if (s.meta) { if (zawody && wczytuje !== nrWyscigu) { wczytuje = nrWyscigu; const n = zawody.kolejnosc[nrWyscigu + 1]; if (n && !LEKKO) kuchnia.przygotuj(TORY[n]).catch(() => {}); } pokazWyniki(lista); return; } // the next track loads while the results are on the screen. A phone has no room for two tracks
     const okr = TOR.okrazenia, pole = (t) => `<span>${t}</span>`;
     const html = wiersz('li', 'opis', ['', '', T('Kierowca'), T('Okr.'), T('Ostatnie'), T('Strata')].map(pole)) + lista.map(({ z, miejsce, gracz, strata }) => wiersz('li', gracz ? 'gracz' : '', [
       pole(miejsce), kropka(z), pole(nazwij(z)), pole(`${Math.min(okr, Math.max(1, z.okrazenie))}/${okr}`), pole(z.ostatni ? zapisCzasu(z.ostatni) : '–'),
@@ -296,7 +310,7 @@ async function start() {
         if (p.stopione > 0) efekty.topienie(p, 0.35);
         if (p.upadek || p.wLocie) continue;
         if (p.grunt) efekty.spodKol(p, p.grunt); else if (p.olej > 0) efekty.spodKol(p, 'olej');
-        if (!p.grunt && Math.abs(p.poslizg) > 0.28 && Math.abs(p.predkosc) > 15) efekty.dym(p);
+        if (!p.grunt && (Math.abs(p.poslizg) > 0.28 || p.blokada > 0.5) && Math.abs(p.predkosc) > 15) efekty.dym(p);
       }
     }
     const { p } = swiat;
@@ -309,18 +323,20 @@ async function start() {
   // Image: smoothed edges and a gentle glow on bright spots.
   const cel = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LEKKO ? 2 : 4, depthTexture: new THREE.DepthTexture(1, 1) });
   const obraz = new EffectComposer(renderer, cel);
+  // The scene is always drawn into the second image, so only that one needs depth and smoothing. The first one would double the memory for nothing.
+  obraz.renderTarget1.samples = 0; obraz.renderTarget1.depthBuffer = false; obraz.renderTarget1.depthTexture = null;
   obraz.addPass(new RenderPass(scena, kamera));
   const poswiata = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.1, 0.4, 2.2);
   const wykonczenie = utworzWykonczenie(kamera); // corner shadows and motion blur before the glow, colours at the end
   obraz.addPass(wykonczenie.glebia); obraz.addPass(poswiata); obraz.addPass(new OutputPass()); obraz.addPass(wykonczenie.kolory);
   let nrKlatki = 0; renderer.shadowMap.autoUpdate = !LEKKO;
-  const rysuj = (dt = 1 / 60) => { wykonczenie.glebia.auta = modele.filter((m) => m.cien).map((m) => m.auto); wykonczenie.glebia.dt = dt; wykonczenie.kolory.plansza(nazwaToru()); pylki.aktualizuj(dt, kamera, renderer.domElement.height); if (LEKKO) renderer.shadowMap.needsUpdate = (nrKlatki++ & 1) === 0; horyzont.aktualizuj(kamera); obraz.render(); }; // on phones shadows are redrawn every other frame
+  const rysuj = (dt = 1 / 60) => { wykonczenie.glebia.auta = modele.filter((m) => m.cien).map((m) => m.auto); wykonczenie.glebia.dt = dt; wykonczenie.kolory.plansza(nazwaToru()); pylki.aktualizuj(dt, kamera, renderer.domElement.height); if (LEKKO) renderer.shadowMap.needsUpdate = (nrKlatki++ & 1) === 0; horyzont.aktualizuj(kamera); if (OSZCZEDNIE) { renderer.render(scena, kamera); return; } obraz.writeBuffer = obraz.renderTarget1; obraz.readBuffer = obraz.renderTarget2; obraz.render(); }; // on phones shadows are redrawn every other frame
 
   let poprzednio = 0, pauza = false, ostrosc = Math.min(2, Math.max(NAJMNIEJ, +pamiec.daj(LEKKO ? 'ostrosc-tel' : 'ostrosc') || 2)), wolno = 0; // ostrosc drops by itself when the computer cannot keep up, and is remembered
   function rozmiar() {
     const gestosc = Math.min(devicePixelRatio, LEKKO ? Math.min(OSZCZEDNIE ? 1.25 : 2, ostrosc) : wysoka ? ostrosc : 1), { w, h } = okno;
     renderer.setPixelRatio(gestosc); renderer.setSize(w, h, false);
-    obraz.setPixelRatio(gestosc); obraz.setSize(w, h); if (!wysoka) { poswiata.setSize(1, 1); wykonczenie.glebia.setSize(2, 2); } // effects that are off take no memory
+    if (!OSZCZEDNIE) { obraz.setPixelRatio(gestosc); obraz.setSize(w, h); } if (!wysoka) { poswiata.setSize(1, 1); wykonczenie.glebia.setSize(2, 2); } // effects that are off take no memory
     kamera.aspect = w / h; kamera.updateProjectionMatrix();
   }
   const okno = utworzOkno(() => rozmiar()); rozmiar();
@@ -332,7 +348,8 @@ async function start() {
   }
   // The graphics card gets everything before the start: shaders, textures and shapes, also those that appear later (splashes, sparks, fallen vases).
   // Without this the first metres of a race would stutter.
-  const probny = new THREE.WebGLRenderTarget(64, 36, { type: THREE.HalfFloatType, samples: LEKKO ? 2 : 4 });
+  // The lightest version draws straight to the screen, without the images needed for the glow and corner shadows.
+  const probny = OSZCZEDNIE ? null : new THREE.WebGLRenderTarget(64, 36, { type: THREE.HalfFloatType, samples: LEKKO ? 2 : 4 });
   async function rozgrzej(co = scena) {
     renderer.setRenderTarget(probny); const kompiluj = renderer.compileAsync(co, kamera, scena); renderer.setRenderTarget(null); await kompiluj;
     const ukryte = [], cale = []; co.traverse((o) => { if (o.isLight) return; if (!o.visible) { ukryte.push(o); o.visible = true; } if (o.frustumCulled) { cale.push(o); o.frustumCulled = false; } });
@@ -374,16 +391,16 @@ async function start() {
   // Loads a track if it differs from the current one or has writing in another language, and sets up a new race.
   const przejdz = async (nazwa) => {
     if (zmieniam) return;
-    zmieniam = true; zaczynam(); krok('change', nazwa); dzwiek.pozaWyscigiem(); const jezyk = document.documentElement.lang, inny = nazwa !== nazwaToru() || jezyk !== jezykToru;
+    zmieniam = true; zapamietajWyscig(nazwa); zaczynam(); krok('change', nazwa); dzwiek.pozaWyscigiem(); const jezyk = document.documentElement.lang, inny = nazwa !== nazwaToru() || jezyk !== jezykToru;
     try {
       ladowanie.pokaz(T(TORY[nazwa].nazwa), zawody ? T('Wyścig {0} z {1}', nrWyscigu + 1, zawody.kolejnosc.length) : naTytule() ? '' : T('Okrążenia: {0}', TORY[nazwa].okrazenia ?? 1));
       await new Promise((r) => { setTimeout(r, 30); });
       if (!zawody) losujRywali(); // in a championship the rivals stay the same
-      ustawTor(nazwa); await Promise.all([...(naTytule() ? [modele[0]] : modele.slice(0, 4)).map(zaladuj), inny && kuchnia.przygotuj()]); modele.forEach(wstaw); kolejnosc(); pomaluj();
+      zwolnijAuta(naTytule() ? 1 : 4); ustawTor(nazwa); await Promise.all([...(naTytule() ? [modele[0]] : modele.slice(0, 4)).map(zaladuj), inny && kuchnia.przygotuj()]); modele.forEach(wstaw); kolejnosc(); pomaluj();
       if (inny) { await ladowanie.etap(T(TORY[nazwa].nazwa), 0.65); await zbudujTor(); jezykToru = jezyk; }
       odNowa(); czeka = true; dzwiek.graj(naTytule() ? 'menu' : TOR.muzyka); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.85); await rozgrzej(); zwolnijMaterialy(); rekwizyty.poRozgrzewce(); await ladowanie.etap(T(TORY[nazwa].nazwa), 0.95);
       if (!naTest) await wyrownaj(); czeka = false; if (!zgubiony) { ladowanie.ukryj(); pierwszeSekundy(); }
-    } catch (blad) { console.error(blad); zapiszBlad(blad); ladowanie.blad('Nie udało się wczytać toru. Odśwież stronę.'); }
+    } catch (blad) { console.error(blad); zapiszBlad(blad); zawiodlo(blad, 'Nie udało się wczytać toru. Odśwież stronę.'); }
     zmieniam = false; poprzednio = performance.now();
   };
   // Championship: the next track from the list. Quick race: a random track, repeated only after five.
@@ -473,7 +490,7 @@ async function start() {
   pokazWyscig(swiat); $('wyscig').hidden = false;
   $('panel').hidden = $('dotyk').hidden = $('menu').hidden = $('podpowiedz').hidden = $('licznik').hidden = false;
   if (!naTest) await wyrownaj(1200); ladowanie.ukryj(); pierwszeSekundy(); pokazRaport();
-  if (naTest) window.test = { ster, nieprzetlumaczone, tytul, wybor, przejdz, kameraTytulowa, get zawody() { return zawody; }, renderer, kam, get autko() { return autko; }, rusz, dzwiek, rysuj, wykonczenie, modele, stan: () => swiat.p, swiat: () => swiat, THREE };
+  if (naTest) window.test = { ster, nieprzetlumaczone, tytul, wybor, przejdz, kameraTytulowa, get zawody() { return zawody; }, renderer, kam, get autko() { return autko; }, rusz, dzwiek, rysuj, wykonczenie, modele, scena, pamiec: () => zmierz(scena), stan: () => swiat.p, swiat: () => swiat, THREE };
   else {
     // The remaining cars, one at a time, so that the title page stays smooth.
     (async () => { for (const m of LEKKO ? [] : [...modele]) { await new Promise((r) => { setTimeout(r, 250); }); if (!m.auto) await zaladuj(m); if (naTytule() && !zmieniam) { wstaw(m); await rozgrzej(m.auto); } } })().catch((blad) => console.error(blad));
@@ -493,5 +510,5 @@ async function start() {
 
 start().catch((blad) => {
   console.error(blad); zapiszBlad(blad);
-  ladowanie.blad('Nie udało się uruchomić gry. Sprawdź, czy działa lokalny serwer i czy przeglądarka obsługuje WebGL 2.');
+  zawiodlo(blad, 'Nie udało się uruchomić gry. Sprawdź, czy działa lokalny serwer i czy przeglądarka obsługuje WebGL 2.');
 });

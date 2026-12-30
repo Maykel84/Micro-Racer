@@ -197,7 +197,7 @@ function utknelo(z, wejscie, dt, predzej) {
   return ZAKLINOWANIE.map(({ pole, promien, czas }) => {
     const m = z[pole];
     if (Math.hypot(p.x - m.x, p.z - m.z) > promien || p.stopione > 0) Object.assign(m, { x: p.x, z: p.z, czas: 0 });
-    else if (wejscie.gaz || wejscie.hamulec) m.czas += dt;
+    else if ((wejscie.gaz || wejscie.hamulec) && !wejscie.reczny) m.czas += dt;
     if (m.czas < (pole === 'postoj' && predzej || czas)) return false;
     m.czas = 0; return true;
   }).some(Boolean);
@@ -250,7 +250,7 @@ function klej(p, grunt, wejscie, dt, zglos) {
   if (!p.klej && KLEJE.includes(grunt.typ) && !p.klejPrzerwa) { p.klej = PASTA.trzyma; zglos('przyklejenie', { czym: grunt.typ }); }
   if (!p.klej) return;
   if (!KLEJE.includes(grunt.typ)) { p.klej = 0; p.klejPrzerwa = PASTA.przerwa; return; }
-  grunt.opor = PASTA.opor2; const ciagnie = wejscie.gaz ? 1 : wejscie.hamulec ? -1 : 0;
+  grunt.opor = PASTA.opor2; const ciagnie = wejscie.reczny ? 0 : wejscie.gaz ? 1 : wejscie.hamulec ? -1 : 0;
   if (!ciagnie) return;
   p.klej = Math.max(0, p.klej - dt); p.obrot += 5 * Math.sin(p.klej * 34) * dt;
   if (!p.klej) { p.klejPrzerwa = PASTA.przerwa; p.vx += Math.sin(p.kat) * PASTA.odskok * ciagnie; p.vz += Math.cos(p.kat) * PASTA.odskok * ciagnie; zglos('oderwanie'); }

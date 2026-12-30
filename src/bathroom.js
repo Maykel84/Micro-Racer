@@ -1,6 +1,6 @@
 // How the bathroom looks: walls, bathtub, toilet, washbasin, washing machine, pipes, ramps, laundry and gates. Moving parts are in ruchomeLazienki().
 import * as THREE from './three.js';
-import { LEKKO } from './device.js';
+import { LEKKO, nowePlotno } from './device.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOR, BRAMKI, dnoTunelu } from './track.js';
 import { KLAPA } from './world.js';
@@ -299,13 +299,13 @@ export function ruchomeLazienki(scena) {
   const kepy = [[40, 250], [64, 276], [36, 318], [66, 356], [46, 362]], dane = Array.from({ length: 170 }, (_, i) => { const [x, z] = kepy[i % 5], a = szum(i) * 6.3, d = 9 * Math.sqrt(szum(i + 50)); return [x + Math.cos(a) * d, z + Math.sin(a) * d * 1.3, 0.5 + 1.9 * szum(i + 99) * (1 - d / 12)]; });
   const plywaki = TOR.plywaja.map((postac) => { const k = kaczka(postac); k.scale.setScalar(6); scena.add(k); return k; });
   const strumien = siatka(new THREE.CylinderGeometry(1.1, 1.5, 1, 18), new THREE.MeshPhysicalMaterial({ color: '#bfe6f2', roughness: 0.05, transparent: true, opacity: 0.6, clearcoat: 1 }), false); scena.add(strumien);
-  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgb(255 255 255 / .55)'); gr.addColorStop(1, 'rgb(255 255 255 / 0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const mgla = new THREE.CanvasTexture(c);
+  const c = nowePlotno(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgb(255 255 255 / .55)'); gr.addColorStop(1, 'rgb(255 255 255 / 0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const mgla = new THREE.CanvasTexture(c);
   const para = Array.from({ length: 26 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mgla, transparent: true, depthWrite: false })); s.renderOrder = 180; scena.add(s); return s; });
   const zawias = new THREE.Group(), klapa = plyta(ksztalt(prostokat(-k.a / 2, k.a / 2, -k.b, 0), 2.5), 1.3, 0, new THREE.MeshPhysicalMaterial({ color: '#e6397c', roughness: 0.3, clearcoat: 0.8 }), 0.4);
   const strzalki = siatka(new THREE.ShapeGeometry([0, 9].map((d) => { const s = new THREE.Shape(); s.moveTo(-6, d); s.lineTo(0, d + 6); s.lineTo(6, d); s.lineTo(6, d + 4); s.lineTo(0, d + 10); s.lineTo(-6, d + 4); s.closePath(); return s; })).rotateX(-Math.PI / 2).translate(0, 0.05, -5), std('#ffffff', 0.5), false);
   klapa.position.z = strzalki.position.z = k.b; zawias.add(klapa, strzalki); zawias.position.set(k.x, k.y, k.z - k.b / 2); scena.add(zawias); // hinge on the washbasin side
   // Water in the toilet: after a car falls in, it swirls, drops and fills up again.
-  const to = TOR.toaleta, smugi = document.createElement('canvas'); smugi.width = smugi.height = 256; const c2 = smugi.getContext('2d'); c2.fillStyle = '#7cc8dc'; c2.fillRect(0, 0, 256, 256); c2.translate(128, 128); c2.lineCap = 'round';
+  const to = TOR.toaleta, smugi = nowePlotno(256, 256); const c2 = smugi.getContext('2d'); c2.fillStyle = '#7cc8dc'; c2.fillRect(0, 0, 256, 256); c2.translate(128, 128); c2.lineCap = 'round';
   for (let i = 0; i < 5; i++) { c2.rotate((Math.PI * 2) / 5); c2.strokeStyle = 'rgb(255 255 255 / .8)'; for (let k = 0; k < 40; k++) { const a = k * 0.09, b = a + 0.1, q = 122 * (1 - k / 42), e = 122 * (1 - (k + 1) / 42); c2.lineWidth = 9 * (1 - k / 44); c2.beginPath(); c2.moveTo(Math.cos(a) * q, Math.sin(a) * q); c2.lineTo(Math.cos(b) * e, Math.sin(b) * e); c2.stroke(); } }
   const wir = new THREE.CanvasTexture(smugi); wir.colorSpace = THREE.SRGBColorSpace; const tafla = new THREE.Group(), spokoj = siatka(new THREE.CircleGeometry(1, 56).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#8fd2e2', roughness: 0.05, clearcoat: 1 }), false), krecony = siatka(new THREE.CircleGeometry(1, 56).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ map: wir, roughness: 0.15, clearcoat: 1, transparent: true }), false);
   krecony.position.y = 0.08; tafla.add(spokoj, krecony); scena.add(tafla);

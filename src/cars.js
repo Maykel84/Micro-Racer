@@ -1,9 +1,9 @@
 // How the cars look: body from a GLB file, paint, windows, lights and wheels.
 // Unit: centimetre. The front of the car faces +z.
 import * as THREE from './three.js';
-import { LEKKO } from './device.js';
+import { LEKKO, nowePlotno } from './device.js';
 import { trafWBryle } from './bodyRays.js';
-import { wczytajBufor } from './files.js';
+import { wczytajBufor, zapamietane } from './files.js';
 import { dodajNierownosci } from './graphics.js';
 import { zapalSwiatla } from './carLights.js';
 import { detaleAuta, polaczCzesci } from './carDetails.js';
@@ -18,19 +18,19 @@ const METAL = (kolor) => LAKIERY.find((l) => l.kolor === kolor)?.metal ?? 0.55;
 // cien: length of the shadow, podglad: height on the title page, kola: [axle z, radius, width, x] front and rear, nadkola: [z, y, -, -, radius] of the dark inside of the arches,
 // stop: glow of the brake lights [x, y, z, size] on both sides and in the middle.
 export const AUTA = {
-  apex: { plik: 'apex-sport', wys: 2.6, jakosc: 1, cien: 10.4, podglad: 2.7, kola: [[2.35, 0.7, 0.58, 1.53], [-2.3, 0.74, 0.68, 1.5]], stop: [[[1.4, 1.14, -4.0, 1.4]], null] },
-  hauler: { plik: 'turbo-hauler', wys: 3.2, jakosc: 0.75, cien: 10.4, podglad: 3.8, kola: [[2.45, 0.68, 0.54, 1.56], [-2.3, 0.68, 0.6, 1.54]], stop: [[[1.2, 1.5, -3.9, 1.6]], null] },
+  apex: { plik: 'apex-sport', wys: 2.6, jakosc: 1, skala: 0.96, cien: 10.4, podglad: 2.7, kola: [[2.35, 0.7, 0.58, 1.53], [-2.3, 0.74, 0.68, 1.5]], stop: [[[1.4, 1.14, -4.0, 1.4]], null] },
+  hauler: { plik: 'turbo-hauler', wys: 3.2, jakosc: 0.75, skala: 0.95, cien: 10.4, podglad: 3.8, kola: [[2.45, 0.68, 0.54, 1.56], [-2.3, 0.68, 0.6, 1.54]], stop: [[[1.2, 1.5, -3.9, 1.6]], null] },
   wagon: { plik: 'drift-wagon', wys: 3, jakosc: 0.75, cien: 10.4, podglad: 3.3, kola: [[2.42, 0.64, 0.54, 1.52], [-2.2, 0.64, 0.6, 1.5]], stop: [[[1.24, 1.18, -4.0, 1.6]], null] },
   rally: { plik: 'rally-storm', wys: 3, jakosc: 0.75, cien: 9, podglad: 3.1, kola: [[2.15, 0.64, 0.5, 1.5], [-2.1, 0.64, 0.5, 1.5]], stop: [[[1.18, 1.14, -3.5, 1.5]], null] },
-  beast: { plik: 'terra-beast', wys: 4, jakosc: 0.75, cien: 10.4, podglad: 3.9, kola: [[2.5, 0.96, 0.78, 1.66], [-2.4, 0.96, 0.78, 1.66]], nadkola: [[2.5, 1.2, 0, 0, 0.9], [-2.4, 1.2, 0, 0, 0.9]], stop: [[[1.32, 2.04, -4.0, 1.5]], null] },
+  beast: { plik: 'terra-beast', wys: 4, jakosc: 0.75, skala: 0.94, cien: 10.4, podglad: 3.9, kola: [[2.5, 0.96, 0.78, 1.66], [-2.4, 0.96, 0.78, 1.66]], nadkola: [[2.5, 1.2, 0, 0, 0.9], [-2.4, 1.2, 0, 0, 0.9]], stop: [[[1.32, 2.04, -4.0, 1.5]], null] },
   madbus: { plik: 'mad-bus', wys: 4.8, jakosc: 0.75, skala: 0.88, cien: 9.6, podglad: 4.5, kola: [[2.7, 0.98, 0.78, 1.52], [-2.35, 0.98, 0.78, 1.56]], nadkola: [[2.7, 1.2, 0, 0, 0.95], [-2.35, 1.2, 0, 0, 0.95]], stop: [[[1.3, 2.52, -4.0, 1.5]], null] },
   monster: { plik: 'micro-monster', wys: 4.8, jakosc: 0.75, skala: 0.85, cien: 8, podglad: 3.9, kola: [[2.1, 1.35, 1.1, 1.78], [-2.05, 1.35, 1.1, 1.78]], nadkola: [[1.62, 2.42, 0, 0, 0.5], [-1.5, 2.42, 0, 0, 0.5]], stop: [[[0.8, 2.8, -2.6, 1.1]], null] },
-  buggy: { plik: 'sand-storm', wys: 3.4, jakosc: 0.75, cien: 10, podglad: 3.5, kola: [[2.6, 0.84, 0.44, 1.72], [-2.4, 1.0, 0.86, 1.72]], nadkola: [[2.6, 0.84, 0, 0, 0.01], [-2.4, 1, 0, 0, 0.01]], stop: [[[0.5, 1.4, -3.8, 1.2]], null] },
+  buggy: { plik: 'sand-storm', wys: 3.4, jakosc: 0.75, skala: 0.92, cien: 10, podglad: 3.5, kola: [[2.6, 0.84, 0.44, 1.72], [-2.4, 1.0, 0.86, 1.72]], nadkola: [[2.6, 0.84, 0, 0, 0.01], [-2.4, 1, 0, 0, 0.01]], stop: [[[0.5, 1.4, -3.8, 1.2]], null] },
 };
 
 function tekstura(plotno, barwna) {
   const t = new THREE.CanvasTexture(plotno.canvas);
-  t.flipY = false; t.anisotropy = LEKKO ? 4 : 16;
+  t.userData.bajty = plotno.canvas.width * plotno.canvas.height * 16 / 3; t.flipY = false; t.anisotropy = LEKKO ? 4 : 16;
   t.onUpdate = () => { t.image.width = t.image.height = 0; }; // the graphics card has its own copy now, and phones allow little memory for canvases
   if (barwna) t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -128,7 +128,7 @@ function oblepienie(auto, karoseria, kola) {
 const bryly = {};
 let blask = null;
 function plamaSwiatla() { // soft red spot, shared by all cars
-  if (blask) return blask; const p = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), c = p.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  if (blask) return blask; const p = nowePlotno(64, 64), c = p.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
   for (const [t, k] of [[0, 'rgb(255,150,110)'], [0.16, 'rgb(255,58,34)'], [0.42, 'rgb(120,12,6)'], [0.72, 'rgb(34,2,1)'], [1, '#000']]) g.addColorStop(t, k); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   blask = new THREE.CanvasTexture(p); blask.colorSpace = THREE.SRGBColorSpace; return blask;
 }
@@ -147,7 +147,7 @@ async function wczytajBryle(adres) {
   geometry.computeBoundingSphere(); geometry.computeBoundingBox(); return geometry;
 }
 export async function zbudujAutko(kolor, typ, imie = '') {
-  const opis = AUTA[typ], { skala = 1 } = opis; bryly[typ] ??= wczytajBryle(`./assets/cars/${opis.plik}${LEKKO ? '-light' : ''}.glb.gz`);
+  const opis = AUTA[typ], { skala = 1 } = opis; zapamietane(bryly, typ, () => wczytajBryle(`./assets/cars/${opis.plik}${LEKKO ? '-light' : ''}.glb.gz`));
   const geo = await bryly[typ];
   const auto = new THREE.Group(); auto.name = 'autko';
   const material = materialKaroserii(MALUJ[typ](kolor, { ...opis, imie: imie.toUpperCase() }), opis.nadkola ?? opis.kola);
@@ -214,6 +214,7 @@ export async function zbudujAutko(kolor, typ, imie = '') {
       // The lights come on at once and fade smoothly, so even short braking is visible.
       trzyma = p.hamuje ? 0.18 : trzyma - dt; stop += ((trzyma > 0 ? 1 : 0) - stop) * Math.min(1, dt * (trzyma > 0 ? 40 : 11)); material.userData.stop.value = stop; poswiata(stop, !p.wLocie && !p.upadek); lampy(stop, !p.wLocie && !p.upadek && !p.rura);
     },
+    zwolnij() { material.userData.barwa.value.dispose(); material.userData.cechy.value.dispose(); },
     przemaluj(nowy, imie = '') {
       const m = MALUJ[typ](nowy, { ...opis, imie: imie.toUpperCase() });
       const u = material.userData;
